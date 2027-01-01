@@ -29,7 +29,7 @@
   <canvas id="field" role="img" aria-label="Kawarimi no jutsu, written in Japanese. The characters are made of customer records that turn into decoy tags as a line passes."></canvas>
   <div class="wrap intro">
     <h1>The AI gets a decoy. Your customer stays home.</h1>
-    <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, NRICs and keys go out as tags, and the real values return in the reply.</p>
+    <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, ID numbers and keys go out as tags, and the real values return in the reply. It knows Singapore best and works worldwide.</p>
     <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div><p class="open"><a href="/live">Test it on your own text</a></p></div>
   </div>
   <div class="psa"><div class="wrap"><b>Please read: this will not catch everything.</b><p>kawarimi is a lightweight package that covers most everyday cases. No tool finds 100% of personal data. Check it on your own messages, tell it the names you know, and keep your other controls.</p></div></div>
@@ -173,7 +173,7 @@ const model = wrapLanguageModel({
 <section id="guides"><div class="wrap ask">
   <div><h2>Questions</h2>
     <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 89% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
-    <details><summary>Can I make it catch more?</summary><p>Yes, with <code>find</code>. Plug in a pattern for your own staff or policy numbers, or a small AI model that runs on your machine. In our test, rules plus a small model went from 88% to 96% on unseen Singapore messages, but also touched 16% of harmless ones and took about 10 ms each, so it is your choice and not the default.</p></details>
+    <details><summary>Can I make it catch more?</summary><p>Yes, with <code>find</code>. Plug in a pattern for your own staff or policy numbers, or a small AI model that runs on your machine. In our test, rules plus a small model went from 88% to 96% on unseen Singapore messages, but also touched 16% of harmless ones and took about 11 ms each, so it is your choice and not the default.</p></details>
     <details><summary>Where does my data go?</summary><p>Nowhere new. Swapping happens inside your own app, in memory, for one call.</p></details>
     <details><summary>Is swapped data still personal data?</summary><p>It can be swapped back, so it may still count as customer data under the PDPA or banking secrecy. Ask a lawyer.</p></details>
     <details><summary>What is not covered?</summary><p>Images, PDFs and streaming on the OpenAI Responses API. They are blocked by default, so nothing goes through unchecked.</p></details></div>
