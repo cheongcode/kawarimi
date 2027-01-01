@@ -1,0 +1,112 @@
+test/encoded.test.mjs
+  s_cba5f68f93ad9c::t_b2822db370c097 1-50,53-69
+  s_cba5f68f93ad9c::t_8dd2c9b8df3044 52,70-81
+  s_cba5f68f93ad9c::t_61bd090ab899cb 51
+demo/icon.svg
+  s_cba5f68f93ad9c::t_e71acbc0a664c9 1
+src/encoded.ts
+  s_cba5f68f93ad9c::t_32dfaba0f06ef1 4-5,10-11,14,17,41-42,51-53,55,61-64,69,81,90-96,103-110
+  s_cba5f68f93ad9c::t_6dd6d54769f3b0 1-3,6-9,12-13,15-16,18-40,43-50,54,56-60,65-68,70-80,82-89,97-102,111-113
+demo/robots.txt
+  s_cba5f68f93ad9c::t_9531894facb382 1-4
+test/informal.test.mjs
+  s_cba5f68f93ad9c::t_5f7db398c842ce 1-21
+bench/messages-1.json
+  s_cba5f68f93ad9c::t_fb2c3fef48b2c6 1-484
+demo/guides.mjs
+  s_cba5f68f93ad9c::t_c7a0aa43817c19 1-130
+README.md
+  s_cba5f68f93ad9c::t_9110ea23f477c5 71-98
+  s_cba5f68f93ad9c::t_269a0aab6b0c66 178-186,224
+  s_cba5f68f93ad9c::t_b57c766cf63a04 234
+bench/messages-2.json
+  s_cba5f68f93ad9c::t_a7c086487260f1 1-605
+src/leak-test.ts
+  s_cba5f68f93ad9c::t_ccd6d53991aaef 7,77
+demo/kanji-white.svg
+  s_cba5f68f93ad9c::t_73a4a9673f2828 1
+src/informal.ts
+  s_cba5f68f93ad9c::t_bec3fa71ff0333 1-121
+  s_cba5f68f93ad9c::t_d78979611efa2b 122-135
+test/secrets.test.mjs
+  s_cba5f68f93ad9c::t_36188037d65941 1-156
+demo/app.js
+  s_cba5f68f93ad9c::t_510cc87aab97cf 1,10-19,26-33,35-36
+  s_cba5f68f93ad9c::t_c540878fe23a8f 2-8
+  s_cba5f68f93ad9c::t_d6dec206bbb686 20-24,34,39-44,46-53,56-58,60,66-67,69-75,77-83,88
+  s_cba5f68f93ad9c::t_89a91630a5eb48 25,64-65
+  s_cba5f68f93ad9c::t_966370c8021534 37-38,59,61-63,84-87,91-98,100,103-110,113-119,121-127
+package-lock.json
+  s_cba5f68f93ad9c::t_40421ee63c3e23 3,9
+demo/fonts/LICENSE-zen-kaku-gothic-new.txt
+  s_cba5f68f93ad9c::t_801100ee2855c5 1,5
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_13cf0e12f1a467 3-10,12-14,16,19
+  s_cba5f68f93ad9c::t_eb6fc603052ea4 11,15
+  s_cba5f68f93ad9c::t_695083d4e1281a 17-18
+demo/kanji.svg
+  s_cba5f68f93ad9c::t_736f23fe6fb733 1
+.gitignore
+  s_cba5f68f93ad9c::t_666dc41cd6fd35 4-5
+demo/style.css
+  s_cba5f68f93ad9c::t_1d36882a25d4e2 1-20,22-30
+  s_cba5f68f93ad9c::t_93557781e9823f 49
+  s_cba5f68f93ad9c::t_62365adff0b33b 31-48,50
+test/review.test.mjs
+  s_cba5f68f93ad9c::t_cb1ca77bee032f 46-50,61
+  s_cba5f68f93ad9c::t_09d3d8e314e091 51-60
+demo/index.html
+  s_cba5f68f93ad9c::t_b7136845297c9f 105,136
+  s_cba5f68f93ad9c::t_3b395da9de5f48 6-24,27-33,35-43,45-47,49-54,56-66,68-76,80-85,87-91,93-98,100-103,106-110,112-121,124-135,138-149,151-153
+src/secrets.ts
+  s_cba5f68f93ad9c::t_f6314678ec9355 1-150
+src/ai-sdk.ts
+  s_cba5f68f93ad9c::t_b465076177fea1 2,20,143,150,160-161,163
+  s_cba5f68f93ad9c::t_2f945ee3a042ce 1
+vercel.json
+  s_cba5f68f93ad9c::t_72acb51d750473 7-8,13-37
+test/detect.test.mjs
+  s_cba5f68f93ad9c::t_0cad1cf4eed3c3 181-183,185
+  s_cba5f68f93ad9c::t_703a4eecf21c6f 184
+src/match.ts
+  s_cba5f68f93ad9c::t_4c08aeb27a8593 1-10
+src/detect.ts
+  s_cba5f68f93ad9c::t_fa2e583a240d6f 1,4,8,17,49,53-55,59,62,67,236,238,242-243,246-252,254-257,259-260,268,305-308,320,334-337,339-344
+  s_cba5f68f93ad9c::t_db6d5a787323cd 2,68-73,78-82
+  s_cba5f68f93ad9c::t_6c2991490f681b 270,273-274,279-281,283-290,292,379-381,400,408,422
+  s_cba5f68f93ad9c::t_025e194b7606d2 401
+  s_cba5f68f93ad9c::t_7670921b073e6d 3,275
+  s_cba5f68f93ad9c::t_ab50d5fdf18871 83-94,117,119-124,276-278,293,383,392,395-398
+  s_cba5f68f93ad9c::t_86996f89d8a6ec 133-134,203,205,207-211,294-297,303-304,345-347,351-354,359,399,402-405,407,409,411-416,419-420
+bench/messages.mjs
+  s_cba5f68f93ad9c::t_263c643dec5526 1-15
+src/guard.ts
+  s_cba5f68f93ad9c::t_e3d3b341f8278e 414-415
+  s_cba5f68f93ad9c::t_e60f301092e66c 433
+  s_cba5f68f93ad9c::t_b20ad9ffa5f7d7 1,16-17,27-28,71,140-141,200-201,219-221,227,230-233,235,237-238,378-381,386-388,390,401,407,437,439-440,442-443
+  s_cba5f68f93ad9c::t_22a6d55286c92c 408-410
+package.json
+  s_cba5f68f93ad9c::t_9f40d1d31cd5e0 69
+  s_cba5f68f93ad9c::t_454deaa9ae0fdb 71
+  s_cba5f68f93ad9c::t_be8676d2d34b39 3
+src/index.ts
+  s_cba5f68f93ad9c::t_db5ce74663d608 5
+src/vault.ts
+  s_cba5f68f93ad9c::t_d9340f7c56b755 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8921ae9d6110f33a78b75fd7e99ccb8851874c63",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
