@@ -1,0 +1,47 @@
+.github/ISSUE_TEMPLATE/missed.md
+  s_cba5f68f93ad9c::t_69c4b5d1317c2a 1-13
+.gitignore
+  s_cba5f68f93ad9c::t_bb66aaae47eb61 6
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_35161525bc3fde 3-7,9
+README.md
+  s_cba5f68f93ad9c::t_5a02a5acbadb5c 17,188-210
+demo/app.js
+  s_cba5f68f93ad9c::t_30afdc36e83f06 77-114
+demo/guides.mjs
+  s_cba5f68f93ad9c::t_0dda9461a3e3b8 127-129
+demo/index.html
+  s_cba5f68f93ad9c::t_6a648e1ffd2a64 35,47-49,90-97,153,163
+demo/style.css
+  s_cba5f68f93ad9c::t_0b73f2ef9d41a5 51-56
+package-lock.json
+  s_cba5f68f93ad9c::t_5809c59ea4306b 3,9
+package.json
+  s_cba5f68f93ad9c::t_e3790e9d48c6b8 3
+src/ai-sdk.ts
+  s_cba5f68f93ad9c::t_099f5f01df4577 19-20,65-66,151
+src/guard.ts
+  s_cba5f68f93ad9c::t_01abf3866a2c34 2-3,23-24,198-205,445-446
+src/index.ts
+  s_cba5f68f93ad9c::t_4138aa535f6a11 3
+src/vault.ts
+  s_cba5f68f93ad9c::t_c0b8c1ce82fbfa 3,11-25,99,102
+test/find.test.mjs
+  s_cba5f68f93ad9c::t_e858eed532945a 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57a80a9ce329ac517a866a4d1bf01dc8f4bdb2b7",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
