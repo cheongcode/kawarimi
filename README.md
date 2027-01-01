@@ -89,7 +89,7 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 
 - Names are the weakest part. Pass `terms` if you have a customer list.
 - Descriptions can still identify someone: "the CEO who resigned after the fire".
-- Base64 and other encoded text is not decoded. Object keys and tool schemas are not checked, apart from descriptions.
+- Base64 and other encoded text is not decoded. Tool schemas are not checked, apart from descriptions.
 - An IC number with a wrong check letter is ignored.
 - Streaming holds text back until the next space, and longer inside a link or HTML tag.
 - Tags are numbered per call, so a new name can renumber old ones. This reduces prompt cache hits.

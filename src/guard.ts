@@ -1,4 +1,4 @@
-import { Vault, GuardError, StreamRestorer, normalise, type VaultOptions } from './vault.js';
+import { Vault, GuardError, StreamRestorer, normalise, uniqueKeys, type VaultOptions } from './vault.js';
 import type { Kind } from './detect.js';
 
 export interface LogEntry {
@@ -56,7 +56,10 @@ const KEY_KIND: [RegExp, Kind][] = [
   [/^(?:home_|mailing_|billing_|street_)?address$/i, 'ADDRESS'],
   [/^company(?:_?name)?$/i, 'COMPANY'],
 ];
-const kindForKey = (k: string) => KEY_KIND.find(([re]) => re.test(k))?.[1];
+const kindForKey = (k: string) => { const n = normalise(k); return KEY_KIND.find(([re]) => re.test(n))?.[1]; };
+
+const isNumChar = (c: number) => (c >= 48 && c <= 57) || c === 46 || c === 101 || c === 69 || c === 43 || c === 45;
+const isBigInt = (raw: string) => /^-?\d{7,}$/.test(raw) || (Number.isInteger(Number(raw)) && Math.abs(Number(raw)) >= 1e6);
 
 /** Copy a request, swap every string in it, and return the copy. The caller's object is untouched. */
 export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
@@ -64,17 +67,80 @@ export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
   const add = (s: string, kind: Kind | undefined, put: (s: string) => void) => { texts.push(s); kinds.push(kind); set.push(put); };
   const after: (() => void)[] = [];
 
+  // Process JSON with 16+ digit integers token-by-token so escapes are decoded without rounding large numbers.
+  const swapJsonTokens = (s: string, put: (s: string) => void) => {
+    const parts: string[] = [];
+    const stack: { obj: boolean; key: string; expectKey: boolean; keys: { idx: number; from: string; k: string }[] }[] = [];
+    const objects: { idx: number; from: string; k: string }[][] = [];
+    let last = 0;
+    for (let i = 0; i < s.length; ) {
+      const c = s.charCodeAt(i);
+      if (c === 123) { stack.push({ obj: true, key: '', expectKey: true, keys: [] }); i++; }
+      else if (c === 91) { stack.push({ obj: false, key: stack.length ? stack[stack.length - 1].key : '', expectKey: false, keys: [] }); i++; }
+      else if (c === 125 || c === 93) { const f = stack.pop(); if (f?.obj && f.keys.length) objects.push(f.keys); i++; }
+      else if (c === 58) { const f = stack[stack.length - 1]; if (f?.obj) f.expectKey = false; i++; }
+      else if (c === 44) { const f = stack[stack.length - 1]; if (f?.obj) { f.expectKey = true; f.key = ''; } i++; }
+      else if (c === 34) {
+        let j = i + 1;
+        while (j < s.length) {
+          const ch = s.charCodeAt(j);
+          if (ch === 92) { j += 2; continue; }
+          if (ch === 34) { j++; break; }
+          j++;
+        }
+        parts.push(s.slice(last, i));
+        const raw = s.slice(i, j), decoded: string = JSON.parse(raw), idx = parts.length;
+        parts.push(raw);
+        last = i = j;
+        const f = stack[stack.length - 1];
+        if (f?.obj && f.expectKey) {
+          f.key = decoded;
+          const entry = { idx, from: decoded, k: decoded };
+          f.keys.push(entry);
+          add(decoded, undefined, swapped => { entry.k = swapped; });
+        } else {
+          walk(decoded, f ? f.key : '', true, swapped => { parts[idx] = JSON.stringify(swapped); });
+        }
+      } else if (c === 45 || (c >= 48 && c <= 57)) {
+        let j = i + 1;
+        while (j < s.length && isNumChar(s.charCodeAt(j))) j++;
+        const raw = s.slice(i, j), f = stack[stack.length - 1], kind = f ? kindForKey(f.key) : undefined;
+        if (kind ? isBigInt(raw) : /^-?\d{13,}$/.test(raw)) {
+          parts.push(s.slice(last, i));
+          const idx = parts.length;
+          parts.push(raw);
+          add(raw, kind, swapped => { if (swapped !== raw) parts[idx] = JSON.stringify(swapped); });
+          last = j;
+        }
+        i = j;
+      } else {
+        i++;
+      }
+    }
+    if (last < s.length) parts.push(s.slice(last));
+    after.push(() => {
+      for (const objKeys of objects) {
+        // An exact duplicate keeps its name, so the last one still wins as in JSON.parse.
+        const distinct = [...new Map(objKeys.map(e => [e.from, e.k]))];
+        const names = uniqueKeys(distinct.map(([, k]) => k)), to = new Map(distinct.map(([from], i) => [from, names[i]]));
+        for (const e of objKeys) parts[e.idx] = JSON.stringify(to.get(e.from));
+      }
+      put(parts.join(''));
+    });
+  };
+
   const walk = (v: any, key: string, data: boolean, put: (v: any) => void): any => {
     if (typeof v === 'string') {
       const kind = data ? kindForKey(key) : undefined;
       const s = normalise(v).trim();
       // JSON inside a string: open it, so escapes like "\nS1234567D" cannot hide a value.
-      if (!kind && (s[0] === '{' || s[0] === '[') && !/[:[,]\s*-?\d{16,}/.test(s)) {
+      if (!kind && (s[0] === '{' || s[0] === '[')) {
         try {
           const parsed = JSON.parse(s);
           if (parsed && typeof parsed === 'object') {
+            if (/[:[,]\s*-?\d{16,}/.test(s)) { swapJsonTokens(s, put); return v; }
             const box: Any = {}; box.v = walk(parsed, '', true, x => { box.v = x; });
-            after.unshift(() => put(JSON.stringify(box.v)));
+            after.push(() => put(JSON.stringify(box.v)));
             return v;
           }
         } catch { /* not JSON, treat as text */ }
@@ -82,7 +148,7 @@ export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
       add(v, kind, put); return v;
     }
     if (typeof v === 'number' && data && Number.isInteger(v) && Math.abs(v) >= 1e6) {
-      const kind = kindForKey(key); if (kind) add(String(v), kind, put); return v;
+      const kind = kindForKey(key); if (kind) add(String(v), kind, s => { if (s !== String(v)) put(s); }); return v;
     }
     if (Array.isArray(v)) { const out: any[] = []; v.forEach((x, i) => { out[i] = walk(x, key, data, y => { out[i] = y; }); }); return out; }
     if (!v || typeof v !== 'object') return v;
@@ -97,11 +163,25 @@ export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
       if (!textOnly) { if (allowFiles) return v; throw new GuardError(`"${v.type}" content cannot be checked. Set allowFiles: true to send it anyway`, 'UNCHECKED_FILE'); }
     }
     const out: Any = {};
+    if (data) {
+      const entries: { k: string; v: any }[] = [];
+      for (const [k, x] of Object.entries(v)) {
+        const e = { k, v: undefined as any };
+        entries.push(e);
+        add(k, undefined, s => { e.k = s; });
+        e.v = walk(x, k, true, y => { e.v = y; });
+      }
+      after.push(() => {
+        const keys = uniqueKeys(entries.map(e => e.k));
+        entries.forEach((e, i) => Object.defineProperty(out, keys[i], { value: e.v, enumerable: true, writable: true, configurable: true }));
+      });
+      return out;
+    }
     for (const [k, x] of Object.entries(v)) {
       const def = (value: any) => Object.defineProperty(out, k, { value, enumerable: true, writable: true, configurable: true });
-      if (!data && (PROTOCOL.has(k) || x === undefined)) { def(x); continue; }
-      if (!data && k === 'tools') { def(descriptions(x, add)); continue; }
-      def(walk(x, k, data || (k === 'input' && v.type === 'tool_use') || k === 'metadata', def));
+      if (PROTOCOL.has(k) || x === undefined) { def(x); continue; }
+      if (k === 'tools') { def(descriptions(x, add)); continue; }
+      def(walk(x, k, (k === 'input' && v.type === 'tool_use') || k === 'metadata', def));
     }
     return out;
   };
@@ -225,18 +305,21 @@ function addHint(api: string, b: Any): void {
 
 /** Wrap an OpenAI or Anthropic client. Use the result exactly like the original. */
 export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
-  const host = () => { try { return new URL((client as Any).baseURL).host; } catch { return ''; } };
+  const hostOf = (c: any) => { try { return new URL(c.baseURL).host; } catch { return ''; } };
   const write = (e: Omit<LogEntry, 'time'>) => {
     try { opts.log?.({ time: new Date().toISOString(), ...e }); }
     catch (cause) { throw new GuardError(`log failed, so the call was stopped: ${(cause as Error)?.message}`, 'LOG_FAILED'); }
   };
-  const run = async (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
-    const id = globalThis.crypto.randomUUID(), at = Date.now(), h = host();
-    const base = { id, api, host: h, model: body?.model };
+  const check = (api: string, model?: string, h = hostOf(client)) => {
+    const base = { id: globalThis.crypto.randomUUID(), api, host: h, ...(model !== undefined && { model }) };
     const block = (message: string, code: string): never => { write({ ...base, event: 'blocked', reason: code }); throw new GuardError(message, code); };
     const tick = () => { if (opts.killSwitch?.reason) block(`AI calls are switched off: ${opts.killSwitch.reason}`, 'KILLED'); };
     tick();
     if (opts.allowHosts && !opts.allowHosts.includes(h)) block(`"${h || 'unknown host'}" is not an approved AI provider`, 'HOST_NOT_ALLOWED');
+    return { base, block, tick };
+  };
+  const run = async (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
+    const at = Date.now(), { base, block, tick } = check(api, body?.model);
     const vault = new Vault(opts);
     if (opts.watch) {
       let found: Partial<LogEntry>;
@@ -268,6 +351,7 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
   };
 
   const COVERED: Record<string, string> = { 'chat.completions.create': 'chat.completions', 'messages.create': 'messages', 'responses.create': 'responses' };
+  const ctor = Object.getPrototypeOf(client)?.constructor;
   const wrap = (obj: any, path: string): any => new Proxy(obj, {
     get(target, prop) {
       const v = Reflect.get(target, prop, target);
@@ -276,7 +360,17 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
       if (typeof v === 'function') {
         const api = COVERED[p];
         if (api) return (b: Any, o?: any) => run(api, (x, y) => v.call(target, x, y), b, o);
-        if (opts.allowUnguarded || opts.watch) return v.bind(target);
+        if (opts.allowUnguarded || opts.watch) return (...args: any[]) => {
+          // The SDK sends absolute URLs as they are, ignoring baseURL.
+          const url = p.includes('.') ? undefined : typeof args[0] === 'string' ? args[0] : args[0]?.path;
+          check(p, undefined, /^[a-z][a-z\d+.-]*:/i.test(url ?? '') ? hostOf({ baseURL: url }) : undefined);
+          const res = v.apply(target, args);
+          if (res && typeof res === 'object' && typeof ctor === 'function' && ctor !== Object && res instanceof ctor) {
+            check(p, undefined, hostOf(res));
+            return guard(res, opts);
+          }
+          return res;
+        };
         return () => { throw new GuardError(`"${p}" is not covered, so it was blocked. Set allowUnguarded: true to use it unchecked`, 'NOT_COVERED'); };
       }
       const resource = v && typeof v === 'object' && Object.keys(COVERED).some(c => c.startsWith(p + '.'));
