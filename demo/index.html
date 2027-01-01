@@ -90,7 +90,8 @@ Xin Q,F1234567N,6222 1111,80,late</textarea></div>
     <div><h3>Safe to hand over</h3><pre id="csvSafe"></pre></div>
   </div>
   <fieldset class="group" id="cols"><legend>Columns the AI may read</legend></fieldset>
-  <p id="csvCount"></p>
+  <div class="proof" aria-live="polite"><h3 id="proofHead"></h3><p id="csvCount"></p></div>
+  <p class="note">This proof does not use detection. It compares the safe copy with your original, cell by cell, then restores it and checks that nothing changed. Values shorter than 4 characters are not searched for.</p>
 </section>
 
 <section class="tint" id="speed"><div class="wrap">

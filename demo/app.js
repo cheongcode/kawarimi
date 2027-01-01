@@ -94,18 +94,18 @@ function list() {
   try {
     const out = kawarimi.hideCsv(csv, { keep });
     show($('csvSafe'), out.csv, out.csv.match(TAG) ?? [], 'tag');
-    const n = Object.values(out.hidden).reduce((a, b) => a + b, 0);
-    $('csvCount').textContent = `${n} different ${n === 1 ? 'value' : 'values'} hidden`;
-  } catch (e) { $('csvSafe').textContent = ''; $('csvCount').textContent = e.message; }
+    const proof = out.check(csv), where = proof.exposed.map(x => `row ${x.row}, ${x.column}`).join('; ');
+    $('proofHead').textContent = proof.exposed.length ? 'Some hidden values can still be read' : 'Checked: no hidden value found in the safe copy';
+    $('csvCount').textContent = `${proof.hiddenCells} cells hidden. ${where ? `Look at ${where}. ` : ''}${proof.restoresExactly ? 'Restores to an exact match.' : 'Passwords, keys and cards stay hidden when restored.'}`;
+  } catch (e) { $('csvSafe').textContent = ''; $('proofHead').textContent = 'This list cannot be converted'; $('csvCount').textContent = e.message; }
 }
 
 const naiveTool = { name: 'Simple find and replace', hide(text) {
   const v = new Vault(), safe = v.swapAll([text])[0], pairs = [...new Set(safe.match(TAG) ?? [])].map(t => [t, v.restore(t)]);
   return { text: safe, restore: r => pairs.reduce((s, [t, x]) => s.replaceAll(t, x), r) };
 } };
-const ourTool = { name: 'kawarimi', hide(text) { const v = new Vault(), safe = v.swapAll([text])[0]; return { text: safe, restore: r => v.restore(r) }; } };
 async function leaks() {
-  const [a, b] = [await kawarimi.leakTest(naiveTool), await kawarimi.leakTest(ourTool)];
+  const [a, b] = [await kawarimi.leakTest(naiveTool), await kawarimi.leakTest(kawarimi.kawarimiTool)];
   const words = { leak: 'Leaked', safe: 'Safe', restored: 'Restored', lost: 'Not restored', 'not hidden': 'Not hidden', error: 'Error' };
   const rows = document.createDocumentFragment();
   a.cases.forEach((c, i) => { const tr = document.createElement('tr'); tr.append(make('td', c.title), make('td', words[c.result] ?? c.result, c.result === 'leak' ? 'leaked' : ''), make('td', words[b.cases[i].result] ?? b.cases[i].result, b.cases[i].result === 'leak' ? 'leaked' : '')); rows.append(tr); });

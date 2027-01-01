@@ -57,6 +57,7 @@ footer{padding-block:28px;border-top:1px solid var(--line);color:var(--quiet)}
 
 .intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
 .stage{border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--quiet);font-size:.94rem}
+.stage[aria-pressed=true]{color:var(--quiet);font-weight:400}
 .stage svg{width:100%;max-width:430px;height:auto}
 .ground{fill:var(--tint)}.cloth{fill:light-dark(#11162b,#2c3766)}.fold{fill:none;stroke:light-dark(#3a4680,#5c6bb0);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .skin{fill:#f0c9a0}.eye{fill:#11162b}.scarf{fill:var(--blue)}
@@ -78,3 +79,4 @@ fieldset label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:po
 .uses{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.uses li{border-top:1px solid var(--line);padding-top:12px}.uses b{display:block;margin-bottom:4px}.uses span{display:block;margin-top:8px;color:var(--quiet);font-size:.94rem}
 @media(max-width:820px){.intro,.steps,.uses{grid-template-columns:minmax(0,1fr)}.stage svg{max-width:300px}}
 @media(prefers-reduced-motion:reduce){.poof .smoke circle{animation:none;opacity:0}}
+.proof{border-left:0;border-top:3px solid var(--blue);padding-top:12px;margin-top:18px}

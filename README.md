@@ -83,6 +83,17 @@ list.restoreCsv(newCsv);   // real values back in a CSV the AI changed
 guard(client, { terms: list.terms });   // catch the same people in later chats
 ```
 
+### Prove it worked
+
+`check` compares the safe copy with your original, cell by cell. It does not use detection, so it cannot repeat detection's mistakes:
+
+```ts
+list.check(csv);
+// { hiddenCells: 9, exposed: [], restoresExactly: true }
+```
+
+`exposed` lists any row and column where a hidden value can still be read, for example because you kept a column that repeats it. Stop if it is not empty. Values shorter than 4 characters are not searched for.
+
 Kept columns still go through detection. The result of `hideCsv` holds real values in memory, so do not log it.
 
 ## Use it with another redaction tool

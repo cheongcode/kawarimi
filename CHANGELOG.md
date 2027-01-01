@@ -3,10 +3,13 @@
 ## 0.4.0
 
 Added
-- `hideCsv`: hide a whole list, including values detection would miss.
+- `hideCsv`: hide a whole list, including values detection would miss. `check` proves the result against the original.
 - `safeRestore`: safe restoring for tags made by any redaction tool.
 - `kawarimi leak-test`: a command that checks any tool for leaks when values are restored.
 - `kawarimi/ai-sdk`: middleware for the Vercel AI SDK.
+
+Changed
+- Long `terms` lists no longer slow calls down. Restoring with 2,000 tags now takes milliseconds.
 
 ## 0.3.1
 
