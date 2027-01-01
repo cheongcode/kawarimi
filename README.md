@@ -35,7 +35,7 @@ const ai = guard(new OpenAI(), {
 | Covered | Not covered yet (blocked by default) |
 |---|---|
 | OpenAI `chat.completions.create`, with streaming | Responses API streaming |
-| OpenAI `responses.create`, without streaming | `.stream()` and `.parse()` helpers, embeddings |
+| OpenAI `responses.create`, without streaming | `.stream()`, `.parse()` and `.asResponse()`, embeddings |
 | Anthropic `messages.create`, with streaming | Images, PDFs and other files |
 
 ## Try it without changing anything
