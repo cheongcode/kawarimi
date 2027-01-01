@@ -111,7 +111,7 @@ const page = g => `<!DOCTYPE html>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [
-  { '@type': 'TechArticle', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, image: `${SITE}/og.png`, mainEntityOfPage: `${SITE}/guides/${g.slug}`, author: { '@type': 'Person', name: 'Brandon Cheong', url: 'https://www.brandoncheong.com' } },
+  { '@type': 'TechArticle', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, image: `${SITE}/og.png`, mainEntityOfPage: `${SITE}/guides/${g.slug}`, author: { '@type': 'Person', name: 'cheongcode', url: 'https://github.com/cheongcode' } },
   { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'kawarimi', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: g.title }] },
 ] }).replace(/</g, '\\u003c')}</script>
 </head>

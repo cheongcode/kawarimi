@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live demo and speed test: kawarimi</title>
-<meta name="description" content="Paste any text and see what an AI would receive instead. Runs in your browser, sends nothing, and times itself on your own text.">
+<title>PII redaction demo and speed test for AI prompts: kawarimi</title>
+<meta name="author" content="cheongcode">
+<meta name="description" content="Paste any text and see the personal data an AI would not receive. Free, runs in your browser, sends nothing, and times itself on your text.">
 <link rel="canonical" href="https://kawarimi.vercel.app/live">
 <meta name="theme-color" content="#0c0c0d">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="kawarimi">
 <meta property="og:url" content="https://kawarimi.vercel.app/live">
 <meta property="og:title" content="Try kawarimi on your own text">
 <meta property="og:description" content="See what an AI would receive instead, and how long it takes. Nothing leaves your browser.">
@@ -16,10 +18,11 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/zen-kaku-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"kawarimi live demo","url":"https://kawarimi.vercel.app/live","description":"Paste any text and see what an AI would receive instead, with personal data swapped for tags. Runs in the browser.","applicationCategory":"SecurityApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://kawarimi.vercel.app/og.png","author":{"@type":"Person","name":"cheongcode","url":"https://github.com/cheongcode"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kawarimi","item":"https://kawarimi.vercel.app/"},{"@type":"ListItem","position":2,"name":"Live demo"}]}]}</script>
 </head>
 <body class="live">
 <header>
-  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="#text">Your text</a><a href="#reply-box">The reply</a><a href="#speed-box">Speed test</a><a href="/">Home</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="#text">Your text</a><a href="#reply-box">The reply</a><a href="#speed-box">Speed test</a><a href="/#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
 </header>
 <main>
 <section id="text"><div class="wrap">
@@ -57,7 +60,7 @@
   <div class="bars race" id="speedRows" hidden aria-live="polite"></div>
 </div></section>
 </main>
-<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
+<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://github.com/cheongcode">cheongcode</a>. Free under the MIT licence.</p></div></footer>
 <script src="/kawarimi.js"></script>
 <script src="/common.js"></script>
 <script src="/live.js"></script>
