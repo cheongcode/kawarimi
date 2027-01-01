@@ -60,8 +60,10 @@
     "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs"
   },
   "devDependencies": {
+    "@ai-sdk/provider": "^4.0.43",
     "@anthropic-ai/sdk": "^1.25.0",
     "@types/node": "^26.6.12",
+    "ai": "^7.1.23",
     "esbuild": "^0.28.2",
     "flare-redact": "^1.18.0",
     "openai": "^7.82.1",

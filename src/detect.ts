@@ -1,7 +1,7 @@
 /** Finds sensitive text. Pure functions, no I/O, no dependencies. */
 export type Kind =
   | 'KEY' | 'SECRET' | 'CARD' | 'NRIC' | 'UEN' | 'EMAIL' | 'PHONE' | 'ACCOUNT'
-  | 'REF' | 'ADDRESS' | 'COMPANY' | 'PERSON' | 'LITERAL';
+  | 'REF' | 'ADDRESS' | 'COMPANY' | 'PERSON' | 'VALUE' | 'LITERAL';
 /** `why` names the rule that matched, in plain words. */
 export interface Span { start: number; end: number; kind: Kind; why: string }
 
@@ -10,7 +10,7 @@ export const NEVER_RESTORE: ReadonlySet<Kind> = new Set<Kind>(['KEY', 'SECRET', 
 
 export const PRIORITY: Record<Kind, number> = {
   LITERAL: 0, KEY: 1, SECRET: 2, CARD: 3, NRIC: 4, UEN: 5, EMAIL: 6, ACCOUNT: 7,
-  PHONE: 8, REF: 9, ADDRESS: 10, COMPANY: 11, PERSON: 12,
+  PHONE: 8, REF: 9, ADDRESS: 10, COMPANY: 11, PERSON: 12, VALUE: 13,
 };
 
 // ---------- checksums ----------
@@ -280,7 +280,7 @@ const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.l
 const local = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
 
 /** Find every sensitive span in one string. Result is sorted and never overlaps. */
-export function detect(t: string, extra?: RegExp | null, extraKind?: (s: string) => Kind): Span[] {
+export function detect(t: string, known?: ((t: string) => Span[]) | null): Span[] {
   const out: Span[] = [];
   const push = (start: number, len: number, kind: Kind, why: string) => out.push({ start, end: start + len, kind, why });
   const hasDigit = /\d/.test(t);
@@ -331,7 +331,7 @@ export function detect(t: string, extra?: RegExp | null, extraKind?: (s: string)
   }
   companies(t, out);
   people(t, out);
-  if (extra) each(extra, t, m => push(m.index, m[0].length, extraKind!(m[0]), 'your terms list'));
+  if (known) out.push(...known(t));
   return resolve(out);
 }
 
