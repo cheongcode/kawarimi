@@ -1,0 +1,95 @@
+demo/icon.svg
+  s_cba5f68f93ad9c::t_e71acbc0a664c9 1
+demo/style.css
+  s_cba5f68f93ad9c::t_1d36882a25d4e2 1-20,22-49
+  s_cba5f68f93ad9c::t_6e77cbe230af97 50
+src/encoded.ts
+  s_cba5f68f93ad9c::t_6dd6d54769f3b0 1-3,6-9,12-13,15-16,18-40,43-50,54,56-60,65-68,70-80,82-89,97-102,111-113
+  s_cba5f68f93ad9c::t_32dfaba0f06ef1 4-5,10-11,14,17,41-42,51-53,55,61-64,69,81,90-96,103-110
+src/leak-test.ts
+  s_cba5f68f93ad9c::t_ccd6d53991aaef 7,77
+demo/app.js
+  s_cba5f68f93ad9c::t_c540878fe23a8f 2-8,10-14,16,21,23-44,46-48,51-53,56-58,60-67,69-75,77-83,88
+  s_cba5f68f93ad9c::t_fe828815240721 15,17-20,22,49-50,59
+  s_cba5f68f93ad9c::t_510cc87aab97cf 1,84-87,91-98,100,103-110,113-119,121-127
+demo/robots.txt
+  s_cba5f68f93ad9c::t_9531894facb382 1-4
+test/informal.test.mjs
+  s_cba5f68f93ad9c::t_5f7db398c842ce 1-21
+.gitignore
+  s_cba5f68f93ad9c::t_666dc41cd6fd35 4-5
+demo/index.html
+  s_cba5f68f93ad9c::t_b95636c0033d01 103,130
+  s_cba5f68f93ad9c::t_3b395da9de5f48 6-24,27-33,35-43,45-47,49-54,56-66,68-76,80-85,87-91,93-98,100-102,105-110,112-121,124-129,131-136,138-149,151-153
+package-lock.json
+  s_cba5f68f93ad9c::t_40421ee63c3e23 3,9
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_13cf0e12f1a467 3-10,12-14,16,19
+  s_cba5f68f93ad9c::t_eb6fc603052ea4 11,15
+  s_cba5f68f93ad9c::t_695083d4e1281a 17-18
+src/match.ts
+  s_cba5f68f93ad9c::t_4c08aeb27a8593 1-10
+src/informal.ts
+  s_cba5f68f93ad9c::t_bec3fa71ff0333 1-101
+  s_cba5f68f93ad9c::t_d78979611efa2b 102-114
+src/detect.ts
+  s_cba5f68f93ad9c::t_fa2e583a240d6f 1,4,8,17,49,53-55,59,67,131,200,202,204-208,233,235,239-240,243-249,251-254,256,265,267,270-278,280-287,331-334,336-344,348-351,376-378,380,389,392-396,398
+  s_cba5f68f93ad9c::t_db6d5a787323cd 2,68-72,77-91,114,116,402
+  s_cba5f68f93ad9c::t_7670921b073e6d 3,294
+  s_cba5f68f93ad9c::t_6c2991490f681b 117-121,130,289-293,300-305,317,397,399,401,403,405-410,413-414,416
+demo/guides.mjs
+  s_cba5f68f93ad9c::t_c7a0aa43817c19 1-130
+package.json
+  s_cba5f68f93ad9c::t_be8676d2d34b39 3
+  s_cba5f68f93ad9c::t_9f40d1d31cd5e0 69
+test/encoded.test.mjs
+  s_cba5f68f93ad9c::t_8dd2c9b8df3044 52,70-81
+  s_cba5f68f93ad9c::t_b2822db370c097 1-50,53-69
+  s_cba5f68f93ad9c::t_61bd090ab899cb 51
+README.md
+  s_cba5f68f93ad9c::t_269a0aab6b0c66 168,206
+  s_cba5f68f93ad9c::t_b57c766cf63a04 216
+  s_cba5f68f93ad9c::t_9110ea23f477c5 71-88
+test/review.test.mjs
+  s_cba5f68f93ad9c::t_cb1ca77bee032f 46-50
+src/vault.ts
+  s_cba5f68f93ad9c::t_d9340f7c56b755 1-2
+src/guard.ts
+  s_cba5f68f93ad9c::t_e60f301092e66c 429-430
+  s_cba5f68f93ad9c::t_b20ad9ffa5f7d7 1,16-17,27-28,71,140-141,200-201,219-221,227,230-233,235,237-238,378-381,386-388,390,401,407,434,436-437,439-440
+test/detect.test.mjs
+  s_cba5f68f93ad9c::t_703a4eecf21c6f 184
+  s_cba5f68f93ad9c::t_0cad1cf4eed3c3 181-183,185
+demo/fonts/LICENSE-zen-kaku-gothic-new.txt
+  s_cba5f68f93ad9c::t_801100ee2855c5 1-93
+vercel.json
+  s_cba5f68f93ad9c::t_72acb51d750473 7-8,13-37
+demo/kanji-white.svg
+  s_cba5f68f93ad9c::t_73a4a9673f2828 1
+demo/kanji.svg
+  s_cba5f68f93ad9c::t_736f23fe6fb733 1
+src/ai-sdk.ts
+  s_cba5f68f93ad9c::t_b465076177fea1 1,19,79,88,107,112-114,116-117,148,151,155,165-166,168
+src/index.ts
+  s_cba5f68f93ad9c::t_db5ce74663d608 5
+src/secrets.ts
+  s_cba5f68f93ad9c::t_f6314678ec9355 1-133
+test/secrets.test.mjs
+  s_cba5f68f93ad9c::t_36188037d65941 1-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61a5af516e94b6113c3761ddb4195394b85699bf",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
