@@ -1,6 +1,6 @@
 import { finder, fold, normalise, type Hit } from './match.js';
 export { normalise } from './match.js';
-import { detectWith, resolve, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
+import { detectSecrets, detectWith, resolve, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
 
 export interface VaultOptions {
   /** Values you already know are sensitive, e.g. your customer list. */
@@ -113,6 +113,11 @@ export class Vault {
     // Anything once seen as a secret stays one, whatever field or wider match it also sits in.
     const secrets = new Map<string, Kind>();
     const spans: Span[][] = texts.map((t, i) => {
+      if (whole[i] && t.trim() && !extra[i]?.length) {
+        const kept = detectSecrets(t);
+        for (const s of kept) secrets.set(t.slice(s.start, s.end), s.kind);
+        return [{ start: 0, end: t.length, kind: kept[0]?.kind ?? whole[i]!, why: 'field name' }];
+      }
       const own = detectWith(t, this.terms), all = extra[i]?.length ? [...own, ...extra[i]] : own, kept = all.filter(s => NEVER_RESTORE.has(s.kind));
       for (const s of kept) secrets.set(t.slice(s.start, s.end), s.kind);
       if (whole[i] && t.trim()) return [{ start: 0, end: t.length, kind: kept[0]?.kind ?? whole[i]!, why: 'field name' }];

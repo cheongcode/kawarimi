@@ -349,8 +349,10 @@ export const detect = (t: string): Span[] => detectWith(t, null);
 export function detectWith(t: string, known: ((t: string) => Span[]) | null): Span[] {
   return scan(t, known, 3);
 }
+/** Only what must never be restored: keys, passwords and cards. For text that is hidden whole, so nothing else in it matters. */
+export const detectSecrets = (t: string): Span[] => scan(t, null, 3, true).filter(s => NEVER_RESTORE.has(s.kind));
 
-function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): Span[] {
+function scan(t: string, known: ((t: string) => Span[]) | null, depth: number, secretsOnly = false): Span[] {
   const out: Span[] = [];
   if (depth) encoded(t, out, text => {
     let kind: Kind | undefined;
@@ -438,6 +440,7 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
       if (/J[al]|Lor|Buk|Kam/.test(t)) each(LORONG, t, street);
     }
   }
+  if (secretsOnly) return resolve(out);
   companies(t, out);
   each(CO_NAME, t, m => m[0].endsWith('Visual Studio') || push(m.index, m[0].length, 'COMPANY', 'company ending such as Trading'));
   each(CO_CUE, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'COMPANY', 'follows a word such as client or vendor'));
