@@ -8,7 +8,7 @@ export interface Span { start: number; end: number; kind: Kind; why: string }
 /** Never put back into anything the AI wrote. The app already has them. */
 export const NEVER_RESTORE: ReadonlySet<Kind> = new Set<Kind>(['KEY', 'SECRET', 'CARD']);
 
-const PRIORITY: Record<Kind, number> = {
+export const PRIORITY: Record<Kind, number> = {
   LITERAL: 0, KEY: 1, SECRET: 2, CARD: 3, NRIC: 4, UEN: 5, EMAIL: 6, ACCOUNT: 7,
   PHONE: 8, REF: 9, ADDRESS: 10, COMPANY: 11, PERSON: 12,
 };
@@ -239,7 +239,8 @@ export function resolve(s: Span[]): Span[] {
     const p = r[r.length - 1], c = s[i];
     if (c.start < p.end) {
       p.end = Math.max(p.end, c.end);
-      if (PRIORITY[c.kind] < PRIORITY[p.kind]) { p.kind = c.kind; p.why = c.why; }
+      // A tag-like part must not make a secret restorable, so any real kind beats LITERAL.
+      if (p.kind === 'LITERAL' || (c.kind !== 'LITERAL' && PRIORITY[c.kind] < PRIORITY[p.kind])) { p.kind = c.kind; p.why = c.why; }
     } else r.push({ ...c });
   }
   return r;

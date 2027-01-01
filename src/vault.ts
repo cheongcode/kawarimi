@@ -1,4 +1,4 @@
-import { detect, usableAlias, NEVER_RESTORE, type Kind, type Span } from './detect.js';
+import { detect, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
 
 export interface VaultOptions {
   /** Values you already know are sensitive, e.g. your customer list. */
@@ -20,12 +20,13 @@ const TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Remove characters used to hide text or split up an ID, and flatten full-width letters. */
-const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]|(?<=[A-Za-z0-9])[\u200c\u200d](?=[A-Za-z0-9])/gu;
-const WIDE = /[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff20]/g;
+const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/gu;
+const JOINERS = /(?<=[A-Za-z0-9])[\u200c\u200d]+(?=[A-Za-z0-9])/g;
+const WIDE = /[\uff03\uff0b\uff0d\uff0e\uff10-\uff19\uff20-\uff3a\uff3f\uff41-\uff5a]/g;
 export const normalise = (s: string) => {
   // Fast path: these characters are all outside Latin-1.
   if (!/[\u00ad\u0100-\uffff]/.test(s)) return s;
-  return s.replace(HIDDEN, '').replace(WIDE, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  return s.replace(WIDE, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(HIDDEN, '').replace(JOINERS, '');
 };
 
 /** Number repeated keys, so swapping or restoring keys never drops an entry. */
@@ -93,11 +94,14 @@ export class Vault {
     if (this.skip.size) spans.forEach((list, i) => { spans[i] = list.filter(s => s.kind === 'LITERAL' || keep(texts[i].slice(s.start, s.end))); });
 
     const found = new Map<string, Kind>();
-    texts.forEach((t, i) => spans[i].forEach(s => { const v = t.slice(s.start, s.end); if (!found.has(v)) found.set(v, s.kind); }));
+    texts.forEach((t, i) => spans[i].forEach(s => {
+      const v = t.slice(s.start, s.end), prev = found.get(v);
+      if (!prev || (s.kind !== 'LITERAL' && (prev === 'LITERAL' || PRIORITY[s.kind] < PRIORITY[prev]))) found.set(v, s.kind);
+    }));
 
     // Short forms: after "John Tan", a lone "John" is the same person.
     const alias = new Map<string, string>();
-    const people = [...found].filter(([, k]) => k === 'PERSON').map(([v]) => v);
+    const people = new Set(texts.flatMap((t, i) => spans[i].filter(s => s.kind === 'PERSON').map(s => t.slice(s.start, s.end))));
     for (const p of people) {
       const parts = p.split(/\s+/);
       if (parts.length > 1) for (const w of parts) if (usableAlias(w) && keep(w) && !alias.has(w)) alias.set(w, p);
@@ -151,13 +155,21 @@ export class Vault {
    */
   restore(text: string, json = false): string {
     if (!this.back.size || !text.includes('[')) return text;
+    let decoded: { text: string; map: number[] } | null = null;
     let danger: [number, number][] | null = null;
     return text.replace(TAG, (g, at: number) => {
       const hit = this.back.get(g);
       if (!hit || NEVER_RESTORE.has(hit.kind)) return g;
+      if (json) {
+        decoded ??= decodeJson(text);
+        danger ??= dangerZones(decoded.text);
+        const dat = rawToDec(decoded.map, at);
+        if (inZones(danger, dat) || !tokenIsPlain(decoded.text, dat, g.length)) return g;
+        return JSON.stringify(hit.value).slice(1, -1);
+      }
       danger ??= dangerZones(text);
-      if (danger.some(([a, b]) => at >= a && at < b) || !tokenIsPlain(text, at, g.length, json)) return g;
-      return json ? JSON.stringify(hit.value).slice(1, -1) : hit.value;
+      if (inZones(danger, at) || !tokenIsPlain(text, at, g.length)) return g;
+      return hit.value;
     });
   }
 
@@ -174,18 +186,103 @@ export class Vault {
   }
 }
 
+const JSON_ESC: Record<string, string> = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+const HEX4 = /^[0-9a-fA-F]{4}$/;
+// Unescaped structural quotes become newlines so link tokens cannot cross JSON string boundaries.
+function decodeJson(raw: string): { text: string; map: number[] } {
+  let text = '';
+  const map: number[] = [];
+  for (let i = 0; i < raw.length; ) {
+    const ch = raw[i];
+    if (ch === '\\' && i + 1 < raw.length) {
+      const nxt = raw[i + 1];
+      if (Object.hasOwn(JSON_ESC, nxt)) { map.push(i); text += JSON_ESC[nxt]; i += 2; continue; }
+      if (nxt === 'u' && i + 5 < raw.length && HEX4.test(raw.slice(i + 2, i + 6))) {
+        map.push(i); text += String.fromCharCode(parseInt(raw.slice(i + 2, i + 6), 16)); i += 6; continue;
+      }
+    }
+    map.push(i);
+    text += ch === '"' ? '\n' : ch;
+    i++;
+  }
+  map.push(raw.length);
+  return { text, map };
+}
+function rawToDec(map: number[], at: number): number {
+  let lo = 0, hi = map.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (map[mid] < at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+const MAX_TAG = 4096;
+function htmlTagEnd(t: string, start: number): number {
+  const cap = Math.min(t.length, start + MAX_TAG);
+  let state = 0, q = 0;
+  for (let i = start + 2; i < cap; i++) {
+    const c = t.charCodeAt(i);
+    if (state === 6) { if (c === q) state = 1; continue; }
+    if (c === 62) return i + 1;
+    const ws = c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
+    if (state === 0) { if (ws || c === 47) state = 1; }
+    else if (state === 1) { if (!ws && c !== 47) state = 2; }
+    else if (state === 2) { if (c === 61) state = 4; else if (ws) state = 3; else if (c === 47) state = 1; }
+    else if (state === 3) { if (c === 61) state = 4; else if (c === 47) state = 1; else if (!ws) state = 2; }
+    else if (state === 4) { if (ws) continue; if (c === 34 || c === 39) { state = 6; q = c; } else state = 5; }
+    else if (ws) state = 1;
+  }
+  return t.length;
+}
+
 /** Markdown link targets, HTML tags, script/style bodies and CSS url(). Unclosed ones run to the end. */
-const ZONES = /\]\([^)]*(?:\)|$)|<(script|style|iframe|svg|object)\b[\s\S]*?(?:<\/\1\s*>|$)|<[a-z!\/][^>]*(?:>|$)|url\([^)]*(?:\)|$)/gi;
+const ZONE_RES = [
+  /\]\([^)]*(?:\)|$)/g,
+  /(?:\]\(|\]:)\s*(?:<(?:\\[\s\S]|[^\\>])*(?:>|\\?$)|$)/g,
+  /<(script|style|iframe|svg|object)\b[\s\S]*?(?:<\/\1\s*>|$)/gi,
+  /url\([^)]*(?:\)|$)/gi,
+];
 function dangerZones(t: string): [number, number][] {
   const z: [number, number][] = [];
-  ZONES.lastIndex = 0;
-  for (let m; (m = ZONES.exec(t)); ) z.push([m.index, m.index + m[0].length]);
-  return z;
+  for (const re of ZONE_RES) {
+    re.lastIndex = 0;
+    for (let m; (m = re.exec(t)); ) z.push([m.index, m.index + m[0].length]);
+  }
+  for (let i = t.indexOf('<'); i >= 0 && i + 1 < t.length; i = t.indexOf('<', i + 1)) {
+    const c = t.charCodeAt(i + 1);
+    if (!((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c === 33 || c === 47)) continue;
+    const end = htmlTagEnd(t, i);
+    z.push([i, end]);
+    if (end === t.length) break;
+  }
+  if (z.length < 2) return z;
+  z.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const out: [number, number][] = [z[0]];
+  for (let i = 1; i < z.length; i++) {
+    const p = out[out.length - 1], c = z[i];
+    if (c[0] < p[1]) { if (c[1] > p[1]) p[1] = c[1]; }
+    else out.push(c);
+  }
+  return out;
+}
+function inZones(zones: [number, number][], at: number): boolean {
+  let lo = 0, hi = zones.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const [a, b] = zones[mid];
+    if (at < a) hi = mid - 1;
+    else if (at >= b) lo = mid + 1;
+    else return true;
+  }
+  return false;
 }
 const LINKISH = /\/\/|\\|&|%|www\.|[?#]\S*=|\.[a-z]{2,}[\/?#:]|\b(?:https?|ftp|mailto|tel|sms|data|javascript|file|wss?):/i;
 /** Is the run of non-space characters around a tag free of anything link-like? */
-function tokenIsPlain(t: string, at: number, len: number, json: boolean): boolean {
-  const stop = (c: number) => c <= 32 || c === 160 || (json && c === 34);
+function tokenIsPlain(t: string, at: number, len: number): boolean {
+  // Not U+00A0: Markdown keeps it inside a link target.
+  const stop = (c: number) => c <= 32;
   let a = at, b = at + len;
   while (a > 0 && !stop(t.charCodeAt(a - 1))) a--;
   while (b < t.length && !stop(t.charCodeAt(b))) b++;
@@ -194,6 +291,14 @@ function tokenIsPlain(t: string, at: number, len: number, json: boolean): boolea
 
 /** Text looks like a JSON document rather than prose or one of our own tags. */
 export const startsLikeJson = (s: string) => /^\s*(?:\{|\[(?![A-Z]+_\d))/.test(s);
+
+const TAG_PREFIX = /^\[(?:[A-Z]+_?)?$/;
+const PARTIAL_ESC = /\\(?:u[0-9a-fA-F]{0,3})?$/;
+const escaped = (s: string, at: number) => {
+  let n = 0;
+  while (at > n && s.charCodeAt(at - 1 - n) === 92) n++;
+  return (n & 1) === 1;
+};
 
 /** Restores a streamed reply. Holds text back only until it can tell whether a tag is safe to restore. */
 export class StreamRestorer {
@@ -205,7 +310,7 @@ export class StreamRestorer {
     if (!this.vault.size) return this.flush();
     if (this.json === null) {
       const h = this.buf.trimStart();
-      if (h.length < 3) return '';
+      if (!h.length || (h[0] === '[' && h.length < 16 && TAG_PREFIX.test(h))) return '';
       this.json = startsLikeJson(h);
     }
     const cut = this.safeCut();
@@ -213,15 +318,34 @@ export class StreamRestorer {
     const head = this.buf.slice(0, cut); this.buf = this.buf.slice(cut);
     return this.vault.restore(head, this.json);
   }
-  flush(): string { const s = this.buf; this.buf = ''; return this.vault.restore(s, this.json ?? false); }
+  flush(): string {
+    const s = this.buf; this.buf = '';
+    if (this.json === null) this.json = startsLikeJson(s);
+    return this.vault.restore(s, this.json);
+  }
   private safeCut(): number {
-    const t = this.buf; let limit = t.length;
-    ZONES.lastIndex = 0;
-    for (let m; (m = ZONES.exec(t)); ) if (m.index + m[0].length === t.length) { limit = m.index; break; }
+    const t = this.buf;
+    let scanEnd = t.length;
+    if (this.json) {
+      const m = PARTIAL_ESC.exec(t);
+      if (m && !escaped(t, m.index)) scanEnd = m.index;
+    }
+    let zones: [number, number][];
+    if (this.json) {
+      const d = decodeJson(scanEnd === t.length ? t : t.slice(0, scanEnd));
+      zones = dangerZones(d.text).map(([a, b]) => [d.map[a], d.map[b]]);
+    } else {
+      zones = dangerZones(t);
+    }
+    let limit = scanEnd;
+    for (const [a, b] of zones) if (b === scanEnd) { limit = a; break; }
+    let z = zones.length - 1;
     for (let i = limit; i > 0; i--) {
+      while (z >= 0 && zones[z][0] >= i) z--;
+      if (z >= 0 && i < zones[z][1]) { i = zones[z][0] + 1; continue; }
       const c = t.charCodeAt(i - 1);
-      if (c <= 32) return i;
-      if (this.json && c === 44 && t[i - 2] === '"' && t[i - 3] !== '\\') return i;
+      if (c <= 32 && !(this.json && escaped(t, i - 1))) return i;
+      if (this.json && c === 44 && i >= 2 && t.charCodeAt(i - 2) === 34 && !escaped(t, i - 2)) return i;
     }
     return 0;
   }
