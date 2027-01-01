@@ -1,0 +1,37 @@
+
+merguard: caught 31/38, wrongly swapped 0/30
+  nric 3/3  phone 5/5  email 1/1  account 3/3  card 1/1  uen 1/1  ref 2/2  company 3/3  name 5/11  address 4/5  key 3/3
+  missed: siti nurhaliza binte osman say cannot pay
+  missed: Harpreet Kaur submitted payslips
+  missed: Nguyen Thi Lan is the guarantor
+  missed: Wei Jie never reply since Tuesday
+  missed: 客户陈伟明还没付款
+  missed: Farid never pick up
+  missed: stay blk 78 toa payoh lor 5
+
+flare-redact: caught 15/38, wrongly swapped 1/30
+  nric 2/3  phone 1/5  email 1/1  account 2/3  card 1/1  uen 0/1  ref 1/2  company 0/3  name 2/11  address 2/5  key 3/3
+  missed: her ic no t0123456g still pending
+  missed: can wa me 8765 4321 later
+  missed: his handphone is 96543210
+  missed: {"mobile":"81112222"}
+  missed: reach her at 65-9876-5432
+  missed: paynow to DBS 012-345678-9 can
+  missed: UEN 201912345R wants a term loan
+  missed: Loan No LN-2049183 is 60 days overdue
+  missed: Kopi Brothers Trading Pte Ltd missed two payments
+  missed: facility for sunrise marine pte ltd
+  missed: Audit of Goh & Partners LLP
+  missed: Tan Mei Ling called again
+  missed: siti nurhaliza binte osman say cannot pay
+  missed: Kelvin Seah want to restructure
+  missed: Pls remind Ah Seng leh
+  missed: Harpreet Kaur submitted payslips
+  missed: Nguyen Thi Lan is the guarantor
+  missed: Wei Jie never reply since Tuesday
+  missed: 客户陈伟明还没付款
+  missed: Farid never pick up
+  missed: unit #B1-22 can
+  missed: stay blk 78 toa payoh lor 5
+  missed: Singapore 238801 office
+  wrong: Hong Kong office is closed  =>  [FR_PRIVATE_PERSON_76a1481bbd8c0956a94d9463] office is closed

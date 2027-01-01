@@ -1,0 +1,42 @@
+{
+  "name": "merguard",
+  "version": "0.2.0",
+  "description": "Swaps Singapore personal and banking data out of LLM calls and restores it only where it is safe. Zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "author": "cheongcode",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && esbuild dist/index.js --bundle --format=iife --global-name=merguard --outfile=demo/bundle.js && node demo/build.mjs demo/bundle.js",
+    "prepublishOnly": "npm test",
+    "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "flare-redact": "^1.18.0",
+    "openai": "^7.82.1",
+    "typescript": "^7.1.2"
+  }
+}

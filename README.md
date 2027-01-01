@@ -1,0 +1,101 @@
+# merguard
+
+Swaps Singapore personal and banking data out of your AI calls, then puts it back only where it is safe. TypeScript, zero dependencies.
+
+> Experimental. Detection is best effort and will miss things. Do not rely on it as your only control.
+
+```
+You send       John Tan, S1234567D, owes $500
+The AI sees    [PERSON_01], [NRIC_01], owes $500
+You get back   John Tan, S1234567D, owes $500
+```
+
+## Use it
+
+```ts
+import OpenAI from 'openai';
+import { guard, KillSwitch } from 'merguard';
+import { fileLog } from 'merguard/node';
+
+const killSwitch = new KillSwitch();
+
+const ai = guard(new OpenAI(), {
+  allowHosts: ['api.openai.com'],          // refuse any other provider
+  allowTools: { send_email: ['to'] },      // only this argument gets real data
+  terms: { PERSON: ['Allie', 'Bravo'] },   // names you already know
+  log: fileLog('./audit.jsonl'),
+  killSwitch,
+});
+
+// Use `ai` as normal. killSwitch.stop('incident') blocks every call.
+```
+
+`guard(new Anthropic())` works the same way.
+
+| Covered | Not covered yet (blocked by default) |
+|---|---|
+| OpenAI `chat.completions.create`, with streaming | Responses API streaming |
+| OpenAI `responses.create`, without streaming | `.stream()` and `.parse()` helpers, embeddings |
+| Anthropic `messages.create`, with streaming | Images, PDFs and other files |
+
+## Try it without changing anything
+
+`watch: true` only reports. **Real data is still sent to the AI**, so use it to check the results first, not as protection.
+
+```ts
+const ai = guard(new OpenAI(), { watch: true, log: e => console.log(e.hidden, e.why) });
+```
+
+## Fix a wrong swap
+
+```ts
+import { explain } from 'merguard';
+
+explain('Call John Tan at 9123 4567');
+// value "John Tan", kind "PERSON", why "known name" ...
+
+guard(client, { ignore: ['Orchard Capital Pte Ltd'] });   // never swap this
+```
+
+`explain` returns real values, so do not log its result.
+
+## What it finds
+
+NRIC/FIN and UEN (checksums verified), phones, bank accounts, loan and policy numbers, company names, people, addresses, emails, cards, passwords and API keys.
+
+## Where real data does not come back
+
+A web page can trick an AI into putting your data in a link. If the tag is restored there, the data leaks. So tags stay as tags in:
+
+- links, images and HTML in the reply
+- arguments of any tool you did not approve
+- API keys, passwords and card numbers, everywhere
+
+## MAS guidelines
+
+It can help with the technical side of some paragraphs in the MAS Guidelines on AI Risk Management (October 2026). It does not make anyone compliant, and it is not endorsed by MAS. Check the wording against the original document.
+
+| Paragraph | Topic | Feature |
+|---|---|---|
+| 4.4 | Client data in public AI tools | Swapping, `allowHosts` |
+| 5.15 | Testing guardrails | `npm test`, `npm run bench` |
+| 5.16 | Input checks and data loss prevention | Detection |
+| 5.22 | Least privilege for agents | `allowTools` |
+| 5.23 | Logging and kill switches | `log`, `KillSwitch` |
+
+Swapped data can be swapped back, so do not assume it falls outside banking secrecy or the PDPA. Ask a lawyer.
+
+## Limits
+
+- Names are the weakest part. Pass `terms` if you have a customer list.
+- Descriptions can still identify someone: "the CEO who resigned after the fire".
+- Base64 and other encoded text is not decoded. Object keys and tool schemas are not checked, apart from descriptions.
+- An IC number with a wrong check letter is ignored.
+- Streaming holds text back until the next space, and longer inside a link or HTML tag.
+- Tags are numbered per call, so a new name can renumber old ones. This reduces prompt cache hits.
+- The log holds counts by default. `logBodies` adds the swapped text, which includes anything detection missed.
+- The log shows edits, but not lines cut off the end. Use one file per process.
+
+## Develop
+
+`npm install && npm test`, then `npm run bench`. Open `demo/index.html` in a browser to play with it. `npm run demo` rebuilds that page.

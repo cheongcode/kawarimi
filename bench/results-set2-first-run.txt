@@ -1,0 +1,21 @@
+
+merguard: caught 15/20, wrongly swapped 0/15
+  name 4/8  phone 2/2  account 2/2  company 2/2  ref 1/1  address 2/2  key 1/1  email 1/1  nric 0/1
+  missed: Ravi Chandran asked for a top up
+  missed: call Aunty Rosie first
+  missed: Maria Santos lost her job
+  missed: from Dominic Yeap, relationship manager
+  missed: ID card s 1234 567 d
+
+flare-redact: caught 10/20, wrongly swapped 0/15
+  name 5/8  phone 0/2  account 0/2  company 0/2  ref 0/1  address 2/2  key 1/1  email 1/1  nric 1/1
+  missed: Zhang Yifan transferred it
+  missed: call Aunty Rosie first
+  missed: from Dominic Yeap, relationship manager
+  missed: ring 6222 1111 after lunch
+  missed: No. is 9777 8888, thanks
+  missed: transfer to UOB 3012345678 today
+  missed: his POSB savings: 194-55321-7
+  missed: Lent $2m to Golden Phoenix Foods Private Limited
+  missed: DEF Holdings (S) Pte. Ltd. is the borrower
+  missed: CIF 00918273 flagged
