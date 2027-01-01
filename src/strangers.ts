@@ -30,14 +30,19 @@ const MAKER = /^(?:Amazon|Google|Microsoft|Apple|Meta|Claude|Anthropic|OpenAI|Ve
 
 export function strangers(t: string, out: Span[], places = phrasesIn(t)): void {
   // Most names are already found by now. Those need no second look.
-  const hidden = new Uint8Array(t.length);
-  for (const s of out) hidden.fill(1, s.start, s.end);
+  let hidden: Uint8Array | undefined;
+  const found = (from: number, to: number) => {
+    if (!hidden) { hidden = new Uint8Array(t.length); for (const s of out) hidden.fill(1, s.start, s.end); }
+    return hidden.subarray(from, to).indexOf(0) < 0;
+  };
   let place = 0;
   const ascii = !/[^\x00-\x7f]/.test(t), word = ascii ? PLAIN_WORD : WORD;
-  for (const m of t.matchAll(ascii ? PLAIN_RUN : RUN)) {
-    if (hidden.subarray(m.index, m.index + m[0].length).indexOf(0) < 0) continue;
+  const run = ascii ? PLAIN_RUN : RUN;
+  run.lastIndex = 0;
+  for (let m; (m = run.exec(t)); ) {
     // One capitalised word, as at the start of every sentence, is only a name after a greeting or title.
     if (!m[0].includes(' ') && !m[0].includes('\u00a0') && !GREETING.test(t.slice(Math.max(0, m.index - 24), m.index))) continue;
+    if (found(m.index, m.index + m[0].length)) continue;
     const parts = [...m[0].matchAll(word)].map(w => ({ a: m.index + w.index, b: m.index + w.index + w[0].length, w: w[0], initial: w[0].length === 2 && w[0][1] === '.' }));
     const odd = parts.map(p => p.initial || isListedName(p.w) || !everyday(p.w));
     // Keep the stretch from the first to the last word that is not ordinary.

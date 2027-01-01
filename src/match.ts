@@ -34,3 +34,6 @@ export function finder(known: Iterable<string>, opts: { ignoreCase?: boolean; wo
     return hits;
   };
 }
+
+/** Every match, without the copy of the pattern that `matchAll` makes. That copy is most of the cost on short text such as table cells. */
+export const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.lastIndex = 0; for (let m; (m = re.exec(t)); ) { fn(m); if (!m[0]) re.lastIndex++; } };

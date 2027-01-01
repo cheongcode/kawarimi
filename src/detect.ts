@@ -1,6 +1,6 @@
 import { encoded } from './encoded.js';
 import { informalNames, phrasesIn } from './informal.js';
-import { normalise } from './match.js';
+import { each, normalise } from './match.js';
 import { isOrdinary } from './ordinary.js';
 import { strangers } from './strangers.js';
 import { worldwide } from './world.js';
@@ -341,7 +341,6 @@ function companies(t: string, out: Span[]): void {
   }
 }
 
-const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.lastIndex = 0; for (let m; (m = re.exec(t)); ) { fn(m); if (!m[0]) re.lastIndex++; } };
 const local = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
 
 /** Find every sensitive span in one string. Result is sorted and never overlaps. */

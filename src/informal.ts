@@ -1,5 +1,6 @@
 /** Names typed the way people type in chat: lower case, no punctuation, often without a surname. */
 import type { Span } from './detect.js';
+import { each } from './match.js';
 import { isOrdinary, plainWord } from './ordinary.js';
 
 const set = (s: string) => new Set(s.split(/\s+/));
@@ -121,7 +122,10 @@ export type Ranges = [number, number][];
 /** Where the places and phrases are, worked out once per text and only if something asks. */
 export function phrasesIn(t: string): () => Ranges {
   let found: Ranges | undefined;
-  return () => found ??= [...t.matchAll(PHRASES)].map(m => [m.index, m.index + m[0].length]);
+  return () => {
+    if (!found) { const list: Ranges = found = []; each(PHRASES, t, m => list.push([m.index, m.index + m[0].length])); }
+    return found;
+  };
 }
 const digitAt = (t: string, i: number) => { const c = t.charCodeAt(i); return c > 47 && c < 58; };
 /** "Mei" or "M", not "MEI". */

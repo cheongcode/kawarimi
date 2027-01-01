@@ -1,5 +1,6 @@
 /** IDs, bank accounts, phones and addresses from outside Singapore. Check digits are verified wherever the format has them. */
 import type { Kind, Span } from './detect.js';
+import { each } from './match.js';
 
 const digits = (s: string) => s.replace(/\D/g, '');
 const same = (d: string) => /^(\d)\1+$/.test(d);
@@ -86,13 +87,15 @@ const WESTERN = 'Street|St|Avenue|Ave|Road|Rd|Lane|Ln|Drive|Dr|Boulevard|Blvd|Co
 const CODE = '(?:[A-Z]{2,3} )?(?:\\d{2}-\\d{3}|\\d{3} \\d{2}|\\d{4,6}(?:-\\d{3,4})?|[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}|[A-Z]\\d[A-Z] ?\\d[A-Z]\\d|[A-Z]\\d[\\dW] ?[A-Z\\d]{4})(?![\\p{L}\\d])';
 const TOWN = NAME + '(?![\\p{L}\\p{N}])';
 const TAIL = `(?:,? (?:${CODE}(?: [A-Z]{2}(?![\\p{L}]))?(?: ${NAME}){0,2}|(?:[Aa]pt?|[Ff]lat|[Uu]nit|[Ss]uite|[Pp]iso|[Cc]ol|#)\\.? ?[\\p{L}\\d-]{1,8}|\\d{1,2}[º°ª] ?[A-Z]?)| - [A-Z]{2}(?![\\p{L}])|, (?:${TOWN}(?: ${TOWN}){0,2}(?: ${CODE}| \\d{1,2}(?!\\d))?)){0,5}`;
-const ADDRESS: RegExp[] = [
+const WESTERN_ADDRESS: RegExp[] = [
   // 14 Elm Street, Flat 2, Leeds LS1 4AB   and   500 Oak Ave, Austin, TX 78701
   new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:Flat|Apt|Apartment|Unit|Suite|No\\.?) ?[\\w-]{1,5},? )?(?:(?:House|Villa|Plot) \\d{1,5}[A-Za-z]?,|(?:\\d{1,4}\\/)?\\d{1,5}[A-Za-z]?(?:-\\d{1,4})?) (?:${NAME} ){1,4}(?:${WESTERN})\\b\\.?${TAIL}`, 'gu'),
   // 12 rue des Lilas, 75011 Paris   Calle Mayor 5, 28013 Madrid   ul. Długa 7/3, 00-238 Warszawa
   new RegExp(`(?<![\\p{L}\\p{N}])(?:\\d{1,4}(?: ?(?:bis|ter))?,? )?(?:[Rr]ue|[Aa]venue|[Bb]oulevard|[Cc]hemin|[Pp]lace|[Aa]llée|[Cc]alle|C\\/|[Aa]venida|Av\\.|[Pp]laza|[Pp]aseo|[Cc]arrera|[Vv]ia|[Vv]iale|[Pp]iazza|[Cc]orso|[Rr]ua|[Tt]ravessa|ul\\.|al\\.|os\\.|[Ss]track[a-z]*) (?:(?:de la|de los|de las|del|dello|della|delle|dei|degli|des|de|du|di|da|dos|das|do|la|le|los|las) )?${NAME}(?: (?:(?:de|del|di|da|do|la|e|y) )?${NAME}){0,3}(?:,? (?:n[ºo°]\\.? ?)?\\d{1,4}[A-Za-z]?(?:\\/\\d{1,4})?(?![\\d-]))?${TAIL}`, 'gu'),
   // Lindenstraße 12, 10969 Berlin   Keizersgracht 84, 1015 CT Amsterdam   Storgatan 5
   new RegExp(`(?<![\\p{L}])[\\p{Lu}][\\p{L}-]{0,30}(?:straße|strasse|str\\.|weg|platz|allee|gasse|ufer|damm|bogen|stieg|straat|gracht|laan|plein|kade|gatan|vägen|gata|väg) \\d{1,4}[A-Za-z]?${TAIL}`, 'gu'),
+];
+const ASIAN_ADDRESS: RegExp[] = [
   // 〒150-0002 東京都渋谷区渋谷2-21-1   서울특별시 강남구 테헤란로 152
   /〒?\d{3}-\d{4}[ 　]?[\u3040-\u30ff\u4e00-\u9fff]{3,20}(?:[\d０-９][\d０-９ー−\-丁目番地号]{0,16})?/gu,
   /[\u4e00-\u9fff]{2,3}[都道府県][\u3040-\u30ff\u4e00-\u9fff]{1,6}[市区町村][\u3040-\u30ff\u4e00-\u9fff]{0,12}[\d０-９][\d０-９ー−\-丁目番地号]{0,16}/gu,
@@ -108,11 +111,11 @@ const KO_WORDS = new Set('서비스 이메일 전화번 고객센 정보를 안�
 /** Adds what it finds to `out`. */
 export function worldwide(t: string, out: Span[]): void {
   const push = (start: number, len: number, kind: Kind, why: string) => out.push({ start, end: start + len, kind, why });
-  if (/[\u3040-\u30ff]/.test(t)) for (const m of t.matchAll(JA_NAME)) push(m.index + m[0].length - m[1].length, m[1].length, 'PERSON', 'Japanese surname and name');
-  if (/[가-힣]/.test(t)) for (const m of t.matchAll(KO_NAME)) if (!KO_WORDS.has(m[1])) push(m.index, 3, 'PERSON', 'Korean surname and name');
+  if (/[\u3040-\u30ff]/.test(t)) each(JA_NAME, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'PERSON', 'Japanese surname and name'));
+  if (/[가-힣]/.test(t)) each(KO_NAME, t, m => { if (!KO_WORDS.has(m[1])) push(m.index, 3, 'PERSON', 'Korean surname and name'); });
   if (!/\d/.test(t)) return;
-  for (const [shape, rules] of ALONE) if (shape.test(t)) for (const [re, kind, why, valid] of rules) for (const m of t.matchAll(re)) if ((!valid || valid(m[0])) && !OTHER_NUMBER.test(t.slice(Math.max(0, m.index - 20), m.index))) push(m.index, m[0].length, kind, why);
-  for (const m of t.matchAll(IBAN_START)) { const n = ibanAt(t, m.index); if (n) push(m.index, n, 'ACCOUNT', 'IBAN'); }
+  for (const [shape, rules] of ALONE) if (shape.test(t)) for (const [re, kind, why, valid] of rules) each(re, t, m => { if ((!valid || valid(m[0])) && !OTHER_NUMBER.test(t.slice(Math.max(0, m.index - 20), m.index))) push(m.index, m[0].length, kind, why); });
+  each(IBAN_START, t, m => { const n = ibanAt(t, m.index); if (n) push(m.index, n, 'ACCOUNT', 'IBAN'); });
   for (const { all, near, kind, why } of LABELS) {
     all.lastIndex = 0;
     for (let m; (m = all.exec(t)); ) {
@@ -121,8 +124,8 @@ export function worldwide(t: string, out: Span[]): void {
       if (v) push(end + v[0].length - v[1].length, v[1].trimEnd().length, kind, why);
     }
   }
-  for (const m of t.matchAll(UK_PAIR)) push(m.index, m[0].length, 'ACCOUNT', 'UK sort code and account');
-  if (/sort|bank|account/i.test(t)) for (const m of t.matchAll(SORT_CODE)) push(m.index, 8, 'ACCOUNT', 'UK sort code');
-  if (HAS_STREET.test(t)) for (const re of ADDRESS.slice(0, 3)) for (const m of t.matchAll(re)) if (/\d/.test(m[0])) push(m.index, m[0].trimEnd().length, 'ADDRESS', 'street address');
-  if (/[\u3040-\u9fff가-힣]/.test(t)) for (const re of ADDRESS.slice(3)) for (const m of t.matchAll(re)) push(m.index, m[0].trimEnd().length, 'ADDRESS', 'street address');
+  each(UK_PAIR, t, m => push(m.index, m[0].length, 'ACCOUNT', 'UK sort code and account'));
+  if (/sort|bank|account/i.test(t)) each(SORT_CODE, t, m => push(m.index, 8, 'ACCOUNT', 'UK sort code'));
+  if (HAS_STREET.test(t)) for (const re of WESTERN_ADDRESS) each(re, t, m => { if (/\d/.test(m[0])) push(m.index, m[0].trimEnd().length, 'ADDRESS', 'street address'); });
+  if (/[\u3040-\u9fff가-힣]/.test(t)) for (const re of ASIAN_ADDRESS) each(re, t, m => push(m.index, m[0].trimEnd().length, 'ADDRESS', 'street address'));
 }
