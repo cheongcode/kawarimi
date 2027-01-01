@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_4feee2c1621bcf 3-10
+README.md
+  s_cba5f68f93ad9c::t_61c1767e0c67db 57-113
+demo/app.js
+  s_cba5f68f93ad9c::t_89a91630a5eb48 11-15,81-116,128-136
+demo/entry.mjs
+  s_cba5f68f93ad9c::t_69d40f3388a870 1-2
+demo/index.html
+  s_cba5f68f93ad9c::t_b7136845297c9f 16,20-21,23-50,82-95,116-121,135-146,152-157,181-182
+demo/style.css
+  s_cba5f68f93ad9c::t_4f1ba5f2d6954a 57-80
+package-lock.json
+  s_cba5f68f93ad9c::t_af5bb5e16b3a41 3,9
+package.json
+  s_cba5f68f93ad9c::t_4c7fe636acc671 3,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "65182700e4b9129dce41e92e7707508c11cda3c1",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
