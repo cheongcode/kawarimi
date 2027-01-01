@@ -1,0 +1,98 @@
+src/informal.ts
+  s_cba5f68f93ad9c::t_5483d0b5297c4c 3,156-158,162-166
+  s_cba5f68f93ad9c::t_bec3fa71ff0333 7,25,28,37,51-52,58,60-62,65-67,74-76,82-83,89-90,92,94-96,101,107,120-136,138,145-146,149,152
+bench/tools/compare.mjs
+  s_cba5f68f93ad9c::t_974df67886e6fd 2-27
+  s_cba5f68f93ad9c::t_e233335f97e601 1
+demo/guides.mjs
+  s_cba5f68f93ad9c::t_0dda9461a3e3b8 127-129
+.gitignore
+  s_cba5f68f93ad9c::t_bb66aaae47eb61 6
+bench/unseen-singapore.json
+  s_cba5f68f93ad9c::t_ce317be125e762 1-456
+test/world.test.mjs
+  s_cba5f68f93ad9c::t_5d2d41772fa635 1-74
+src/index.ts
+  s_cba5f68f93ad9c::t_4138aa535f6a11 3
+package-lock.json
+  s_cba5f68f93ad9c::t_5809c59ea4306b 3,9
+bench/messages-3.json
+  s_cba5f68f93ad9c::t_3c31120e707bf6 1-456
+bench/messages-international.json
+  s_cba5f68f93ad9c::t_799c38a4627acc 1-406
+bench/messages.mjs
+  s_cba5f68f93ad9c::t_04a06dea17d821 8
+  s_cba5f68f93ad9c::t_263c643dec5526 9-10,14
+src/ordinary.ts
+  s_cba5f68f93ad9c::t_79e6cfa0bd213b 1-19
+bench/messages-international-2.json
+  s_cba5f68f93ad9c::t_af22766e9fa973 1-356
+package.json
+  s_cba5f68f93ad9c::t_c0d82203fa052f 4
+  s_cba5f68f93ad9c::t_e3790e9d48c6b8 3
+bench/unseen-international.json
+  s_cba5f68f93ad9c::t_b4a28d8dd5b434 1-356
+src/detect.ts
+  s_cba5f68f93ad9c::t_86996f89d8a6ec 313,369,376,426,428-431,443
+  s_cba5f68f93ad9c::t_db6d5a787323cd 2
+  s_cba5f68f93ad9c::t_e5317d1ce23a42 4-6,67,69,74-78,332,373,393-394,413-415,445-446,448
+  s_cba5f68f93ad9c::t_fa2e583a240d6f 52,62,65,315-317,319-325
+  s_cba5f68f93ad9c::t_6c2991490f681b 449-451
+  s_cba5f68f93ad9c::t_ab50d5fdf18871 93-101,104,106,112,130,132-133,227,303,416
+src/encoded.ts
+  s_cba5f68f93ad9c::t_6dd6d54769f3b0 6-12,36,41
+demo/app.js
+  s_cba5f68f93ad9c::t_30afdc36e83f06 77-115
+src/world.ts
+  s_cba5f68f93ad9c::t_30e10162e96241 1-128
+demo/index.html
+  s_cba5f68f93ad9c::t_6a648e1ffd2a64 35,47-49,90-113,169,179
+  s_cba5f68f93ad9c::t_3b395da9de5f48 121,124,168
+README.md
+  s_cba5f68f93ad9c::t_d93c82279f70d3 27
+  s_cba5f68f93ad9c::t_3bb4223899e81e 25
+  s_cba5f68f93ad9c::t_5a02a5acbadb5c 17,212-234
+  s_cba5f68f93ad9c::t_269a0aab6b0c66 178-180,184-189,191
+  s_cba5f68f93ad9c::t_78f9a0b9b9e9e8 195-211
+test/find.test.mjs
+  s_cba5f68f93ad9c::t_e858eed532945a 1-49
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_35161525bc3fde 3-10,19
+  s_cba5f68f93ad9c::t_961950625e473c 12-17
+  s_cba5f68f93ad9c::t_13cf0e12f1a467 18
+.github/ISSUE_TEMPLATE/missed.md
+  s_cba5f68f93ad9c::t_69c4b5d1317c2a 1-13
+src/vault.ts
+  s_cba5f68f93ad9c::t_5fc9dd8084464f 126-127
+  s_cba5f68f93ad9c::t_c0b8c1ce82fbfa 3,11-36,110,113-120
+src/strangers.ts
+  s_cba5f68f93ad9c::t_09f1ac782cc52f 1-71
+src/guard.ts
+  s_cba5f68f93ad9c::t_ebc0d9b57456ce 116,160-161,454-455
+  s_cba5f68f93ad9c::t_b20ad9ffa5f7d7 73
+  s_cba5f68f93ad9c::t_01abf3866a2c34 2-3,23-24,198-205,436,446-447
+src/ai-sdk.ts
+  s_cba5f68f93ad9c::t_099f5f01df4577 19-20,65-66,151
+  s_cba5f68f93ad9c::t_e6d3cf95b7590b 166-167
+scripts/ordinary-words.mjs
+  s_cba5f68f93ad9c::t_9dd2d179b9aba8 1-42
+demo/style.css
+  s_cba5f68f93ad9c::t_b4b23da7196b38 57-58
+  s_cba5f68f93ad9c::t_0b73f2ef9d41a5 51-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9fa1fd1686e80bf6a3773518055a7007376d9ff",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
