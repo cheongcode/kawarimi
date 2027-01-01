@@ -1,0 +1,35 @@
+CHANGELOG.md
+  s_cba5f68f93ad9c::t_73d985bdae3b3c 6,11-13
+README.md
+  s_cba5f68f93ad9c::t_3a3bb783cc0124 86-96
+demo/app.js
+  s_ec28346e10b0c2::t_cc786190658f63 97-100,108
+demo/index.html
+  s_ec28346e10b0c2::t_966a3d04704540 93-94
+demo/style.css
+  s_ec28346e10b0c2::t_e1b16f273d8fd5 60,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ef3fef3b16b40b8c08fa943577acce4c65a041d8",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    },
+    "s_ec28346e10b0c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d02b-ab16-7492-9d1d-ce283a8fc1b2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
