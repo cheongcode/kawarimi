@@ -1,4 +1,5 @@
-import { collector, descriptions, gate, HINT, Tools, type GuardOptions } from './guard.js';
+export { withSecrets } from './secrets.js';
+import { collector, descriptions, gate, Tools, type GuardOptions } from './guard.js';
 import { GuardError, isJson, ReplyParts, StreamRestorer, Vault } from './vault.js';
 
 /** Limit calls to exact SDK provider names and choose what the guard protects. */
@@ -16,7 +17,7 @@ type Model = { provider: string; modelId: string };
 type Call<P, R, K extends string> = { params: P; model: Model & Record<K, (params: P) => PromiseLike<R>> };
 
 function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions): P {
-  const { add, walk, swap } = collector(vault, opts.allowFiles);
+  const { add, walk, swap } = collector(vault, opts.allowFiles, opts.secrets);
   function unchecked(part: Part, file = false) {
     if (opts.allowFiles) return part;
     throw new GuardError('', file ? 'UNCHECKED_FILE' : 'UNCHECKED_OBJECT');
@@ -62,7 +63,6 @@ function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions):
   });
   if (params.responseFormat) safe.responseFormat = descriptions(params.responseFormat, add);
   swap();
-  if (opts.hint !== false && vault.size) prompt.unshift({ role: 'system', content: HINT });
   return safe;
 }
 
@@ -140,14 +140,14 @@ function streamReply(source: ReadableStream<Part>, vault: Vault, tools: Tools, t
 /** Hide personal data before each AI SDK call and restore it in safe replies. */
 export function kawarimiMiddleware(opts: AiSdkOptions = {}) {
   if ('allowHosts' in opts) throw new GuardError('Use allowProviders with the AI SDK', 'UNSUPPORTED');
-  const { check, write } = gate({ ...opts, allowHosts: opts.allowProviders });
+  const { check, write, policy, hint } = gate({ ...opts, allowHosts: opts.allowProviders });
   async function run<P extends Params, R extends Part>(params: P, model: Model, call: (p: P) => PromiseLike<R>, stream: boolean) {
     const at = Date.now(), { base, tick, block } = check('ai-sdk', model.modelId, model.provider);
     const vault = new Vault(opts), tools = new Tools(vault, opts.allowTools);
     let handedOff = false;
     try {
       let safe = params, reason;
-      try { safe = prepare(params, vault, opts); }
+      try { safe = prepare(opts.watch ? params : policy.scrub(params), vault, opts); }
       catch (error) {
         reason = error instanceof GuardError ? error.code : 'UNCHECKED_OBJECT';
         if (!opts.watch) block(WHY[reason] ?? 'this request could not be checked, so it was stopped', reason);
@@ -157,8 +157,10 @@ export function kawarimiMiddleware(opts: AiSdkOptions = {}) {
         write({ ...base, event: 'request', watch: true, ...found });
         return call(params);
       }
+      const message = hint(vault);
+      if (message) safe.prompt.unshift({ role: 'system', content: message });
       write({ ...base, event: 'request', ...found, ...(opts.logBodies && { body: structuredClone(safe) }) });
-      const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, tools: tools.used,
+      const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, ...tools.audit,
         ...(opts.logBodies && body !== undefined && { body }) });
       let result: R;
       try { result = await call(safe); }

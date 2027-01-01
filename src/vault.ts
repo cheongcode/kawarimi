@@ -1,4 +1,5 @@
-import { finder, fold, type Hit } from './match.js';
+import { finder, fold, normalise, type Hit } from './match.js';
+export { normalise } from './match.js';
 import { detectWith, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
 
 export interface VaultOptions {
@@ -19,16 +20,6 @@ export function explain(text: string, opts: VaultOptions = {}): Finding[] {
 
 const TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
 const ownTags = (t: string): Hit[] => [...t.matchAll(TAG)].map(m => ({ at: m.index, text: m[0] }));
-
-/** Remove characters used to hide text or split up an ID, and flatten full-width letters. */
-const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/gu;
-const JOINERS = /(?<=[A-Za-z0-9])[\u200c\u200d]+(?=[A-Za-z0-9])/g;
-const WIDE = /[\uff03\uff0b\uff0d\uff0e\uff10-\uff19\uff20-\uff3a\uff3f\uff41-\uff5a]/g;
-export const normalise = (s: string) => {
-  // Fast path: these characters are all outside Latin-1.
-  if (!/[\u00ad\u0100-\uffff]/.test(s)) return s;
-  return s.replace(WIDE, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(HIDDEN, '').replace(JOINERS, '');
-};
 
 /** Number repeated keys, so swapping or restoring keys never drops an entry. */
 export function uniqueKeys(keys: string[]): string[] {

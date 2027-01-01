@@ -68,6 +68,34 @@ const model = wrapLanguageModel({
 
 `generateText`, `streamText`, structured output and tools work as usual. Use `allowProviders` here instead of `allowHosts`.
 
+## Let the AI use an API key it never sees
+
+```ts
+const ai = guard(new OpenAI(), {
+  secrets: {
+    STRIPE_KEY: {
+      value: process.env.STRIPE_KEY!,
+      tools: { call_api: ['headers'] },   // only this tool, only this argument
+      hosts: ['api.stripe.com'],          // only when every address in the call is this one
+    },
+  },
+});
+```
+
+The model is told that `{{STRIPE_KEY}}` exists. It writes that in a tool call, and your function receives the real key. In any other tool, argument, address or reply, the placeholder stays. If the real key turns up in a prompt or a tool result, it is replaced before the call. 
+**With the Vercel AI SDK**, give the same `secrets` to the middleware and wrap your tools. The SDK can stream tool calls to the browser, so the stream keeps the placeholder and the key goes in only as your tool runs on the server:
+
+```ts
+import { kawarimiMiddleware, withSecrets } from 'kawarimi/ai-sdk';
+
+const model = wrapLanguageModel({ model: yourModel, middleware: kawarimiMiddleware({ secrets }) });
+await generateText({ model, tools: withSecrets(tools, secrets), prompt });
+```
+
+With `guard`, the reply you get back holds the real key inside the tool call. Run the tool on your server and do not send that reply to a browser.
+
+Only full web addresses are checked against `hosts`. If your function takes a bare host name, check it there. Your function also decides what to do with the key, so do not let it print or return it.
+
 ## Hide a whole list
 
 Detection can miss an unusual name. `hideCsv` does not guess: every cell becomes a decoy unless you keep its column.
@@ -147,7 +175,15 @@ guard(client, { ignore: ['Orchard Capital Pte Ltd'] });   // never swap this
 
 ## What it finds
 
-NRIC/FIN and UEN (checksums verified), phones, bank accounts, loan and policy numbers, company names, people, addresses, emails, cards, passwords and API keys.
+NRIC/FIN and UEN (checksums verified), phones, bank accounts, loan and policy numbers, company names, people, addresses, emails, cards, passwords and API keys. It also finds them inside base64, hex and link-encoded text.
+
+## How much it catches
+
+Another AI wrote 1,080 messages the way people in Singapore type, without seeing this code: half with something to hide, half harmless. On the second set, scored before anyone looked at it, kawarimi hid **75%** of the values completely. Version 0.3.1 managed 42%.
+
+The misses were then used to improve it, so today it hides 90% across both sets and wrongly touches about 1 in 100 harmless messages. A value counts only when all of it is hidden. Expect a result closer to 75% on your own messages. Run it yourself: `npm run bench`.
+
+Unusual names and lower-case company names are the weakest part. Use `terms` or `hideCsv` for the ones you know.
 
 ## Where real data does not come back
 
@@ -185,10 +221,9 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 
 - Names are the weakest part. Pass `terms` if you have a customer list.
 - Descriptions can still identify someone: "the CEO who resigned after the fire".
-- Base64 and other encoded text is not decoded. Tool schemas are not checked, apart from descriptions.
+- Base64, hex and link-encoded text is decoded and checked, up to three layers deep. Other encodings, encryption and text split by spaces are not. Tool schemas are not checked, apart from descriptions.
 - Reasoning from earlier replies and provider options are sent as they are, because providers sign or define them. Do not put personal data there.
 - Hidden characters are removed and full-width letters become normal ones, so a restored cell can differ slightly. `check` reports this as `restoresExactly: false`.
-- An IC number with a wrong check letter is ignored.
 - Streaming holds text back until the next space, and longer inside a link or HTML tag.
 - Tags are numbered per call, so a new name can renumber old ones. This reduces prompt cache hits.
 - The log holds counts by default. `logBodies` adds the swapped text, which includes anything detection missed.
@@ -196,4 +231,4 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 
 ## Develop
 
-`npm install && npm test`, then `npm run bench`. Run `npm run demo`, then open `demo/index.html` in a browser to play with it.
+`npm install && npm test`, then `npm run bench`. Run `npm run demo`, then `npx serve demo` to play with the site.
