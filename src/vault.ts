@@ -1,4 +1,5 @@
-import { detect, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
+import { finder, fold, type Hit } from './match.js';
+import { detectWith, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
 
 export interface VaultOptions {
   /** Values you already know are sensitive, e.g. your customer list. */
@@ -17,7 +18,7 @@ export function explain(text: string, opts: VaultOptions = {}): Finding[] {
 }
 
 const TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ownTags = (t: string): Hit[] => [...t.matchAll(TAG)].map(m => ({ at: m.index, text: m[0] }));
 
 /** Remove characters used to hide text or split up an ID, and flatten full-width letters. */
 const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/gu;
@@ -48,21 +49,23 @@ export function uniqueKeys(keys: string[]): string[] {
 /** Holds the real values for one call. Lives in memory only. */
 export class Vault {
   private back = new Map<string, { value: string; kind: Kind }>();
-  private terms: RegExp | null = null;
-  private termKind = new Map<string, Kind>();
+  private terms: ((t: string) => Span[]) | null = null;
   private skip: Set<string>;
   private texts: string[] = [];
   private spans: Span[][] = [];
 
   constructor(opts: VaultOptions = {}) {
     this.skip = new Set((opts.ignore ?? []).map(s => normalise(s).trim().toLowerCase()));
-    const all: string[] = [];
+    const kinds = new Map<string, Kind>();
     for (const [k, list] of Object.entries(opts.terms ?? {})) for (const raw of list ?? []) {
       const v = normalise(raw).trim();
       if (v.length < 2) throw new GuardError('terms must be at least 2 characters long', 'BAD_TERM');
-      all.push(v); this.termKind.set(v.toLowerCase(), k as Kind);
+      kinds.set(fold(v), k as Kind);
     }
-    if (all.length) this.terms = new RegExp(`(?<![\\p{L}\\p{N}])(?:${all.sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+    if (kinds.size) {
+      const find = finder(kinds.keys(), { ignoreCase: true, word: /[\p{L}\p{N}]/u });
+      this.terms = t => find(t).map(h => ({ start: h.at, end: h.at + h.text.length, kind: kinds.get(fold(h.text)) ?? 'PERSON', why: 'your terms list' }));
+    }
   }
 
   /** How many different values of each kind were hidden. Holds no real data. */
@@ -71,6 +74,8 @@ export class Vault {
     for (const { kind } of this.back.values()) if (kind !== 'LITERAL') c[kind] = (c[kind] ?? 0) + 1;
     return c;
   }
+  /** Every hidden value with its kind, in the order found. Contains real values. */
+  values(): { kind: Kind; value: string }[] { return [...this.back.values()].filter(x => x.kind !== 'LITERAL'); }
   get size() { return this.back.size; }
   clear() { this.back.clear(); this.texts = []; this.spans = []; }
   /** How often each rule matched. Holds no real data. */
@@ -88,8 +93,7 @@ export class Vault {
   swapAll(input: string[], whole: (Kind | undefined)[] = []): string[] {
     if (this.back.size) throw new GuardError('a vault can only be used once', 'VAULT_USED');
     const texts = input.map(normalise);
-    const kindOf = (s: string) => this.termKind.get(s.toLowerCase()) ?? 'PERSON';
-    const spans: Span[][] = texts.map((t, i) => whole[i] && t.trim() ? [{ start: 0, end: t.length, kind: whole[i]!, why: 'field name' }] : detect(t, this.terms, kindOf));
+    const spans: Span[][] = texts.map((t, i) => whole[i] && t.trim() ? [{ start: 0, end: t.length, kind: whole[i]!, why: 'field name' }] : detectWith(t, this.terms));
     const keep = (v: string) => !this.skip.has(v.toLowerCase());
     if (this.skip.size) spans.forEach((list, i) => { spans[i] = list.filter(s => s.kind === 'LITERAL' || keep(texts[i].slice(s.start, s.end))); });
 
@@ -107,16 +111,15 @@ export class Vault {
       if (parts.length > 1) for (const w of parts) if (usableAlias(w) && keep(w) && !alias.has(w)) alias.set(w, p);
     }
     if (alias.size) {
-      const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...alias.keys()].map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+      const find = finder(alias.keys(), { word: /[\p{L}\p{N}]/u });
       texts.forEach((t, i) => {
         if (whole[i]) return;
         let j = 0; const add: Span[] = [];
-        re.lastIndex = 0;
-        for (let m; (m = re.exec(t)); ) {
-          while (j < spans[i].length && spans[i][j].end <= m.index) j++;
-          if (j < spans[i].length && spans[i][j].start < m.index + m[0].length) continue;
-          add.push({ start: m.index, end: m.index + m[0].length, kind: 'PERSON', why: 'short form of a name in the same request' });
-          if (!found.has(m[0])) found.set(m[0], 'PERSON');
+        for (const { at, text } of find(t)) {
+          while (j < spans[i].length && spans[i][j].end <= at) j++;
+          if (j < spans[i].length && spans[i][j].start < at + text.length) continue;
+          add.push({ start: at, end: at + text.length, kind: 'PERSON', why: 'short form of a name in the same request' });
+          if (!found.has(text)) found.set(text, 'PERSON');
         }
         if (add.length) spans[i] = [...spans[i], ...add].sort((a, b) => a.start - b.start);
       });
@@ -154,23 +157,8 @@ export class Vault {
    * image or HTML tag. Those keep their tag.
    */
   restore(text: string, json = false): string {
-    if (!this.back.size || !text.includes('[')) return text;
-    let decoded: { text: string; map: number[] } | null = null;
-    let danger: [number, number][] | null = null;
-    return text.replace(TAG, (g, at: number) => {
-      const hit = this.back.get(g);
-      if (!hit || NEVER_RESTORE.has(hit.kind)) return g;
-      if (json) {
-        decoded ??= decodeJson(text);
-        danger ??= dangerZones(decoded.text);
-        const dat = rawToDec(decoded.map, at);
-        if (inZones(danger, dat) || !tokenIsPlain(decoded.text, dat, g.length)) return g;
-        return JSON.stringify(hit.value).slice(1, -1);
-      }
-      danger ??= dangerZones(text);
-      if (inZones(danger, at) || !tokenIsPlain(text, at, g.length)) return g;
-      return hit.value;
-    });
+    if (!this.back.size) return text;
+    return restoreSafely(text, ownTags, g => { const hit = this.back.get(g); return hit && !NEVER_RESTORE.has(hit.kind) ? hit.value : undefined; }, json);
   }
 
   /** Restore every string inside a parsed value, such as tool arguments. */
@@ -186,12 +174,50 @@ export class Vault {
   }
 }
 
+export const isJson = (s: string) => { if (!/^\s*[{[]/.test(s)) return false; try { JSON.parse(s); return true; } catch { return false; } };
+
+/** Replace tags in one pass, leaving any tag that sits where its value could be sent off. */
+function restoreSafely(text: string, find: (t: string) => Hit[], valueOf: (tag: string) => string | undefined, json: boolean, whole = false): string {
+  const src = json ? decodeJson(text, whole) : { text, map: null };
+  const hits = find(src.text).map(h => ({ at: h.at, tag: h.text, value: valueOf(h.text) }));
+  if (!hits.some(h => h.value !== undefined)) return text;
+  // A tag such as <EMAIL_1> is not HTML, so its own brackets must not open or close a danger zone.
+  let plain = src.text;
+  if (hits.some(h => /[<>]/.test(h.tag))) {
+    let o = '', last = 0;
+    for (const { at, tag } of hits) { o += plain.slice(last, at) + tag.replace(/[<>]/g, '_'); last = at + tag.length; }
+    plain = o + plain.slice(last);
+  }
+  const danger = dangerZones(plain), raw = (i: number) => src.map ? src.map[i] : i;
+  let out = '', last = 0;
+  for (const { at, tag, value } of hits) {
+    if (value === undefined || inZones(danger, at) || !tokenIsPlain(plain, at, tag.length)) continue;
+    out += text.slice(last, raw(at)) + (json ? JSON.stringify(value).slice(1, -1) : value);
+    last = raw(at + tag.length);
+  }
+  return out + text.slice(last);
+}
+
+/**
+ * Put real values back in a reply made with any redaction tool. `values` maps each tag or stand-in to its real value.
+ * Tags inside links, images, HTML and CSS stay as they are.
+ */
+export function safeRestore(reply: string, values: Record<string, string> | Map<string, string>, opts: { never?: string[] } = {}): string {
+  const map = values instanceof Map ? values : new Map(Object.entries(values));
+  for (const [tag, value] of map) if (typeof tag !== 'string' || !tag.trim() || typeof value !== 'string') throw new GuardError('every tag and value must be text, and a tag cannot be empty', 'BAD_TAG');
+  if (!map.size) return reply;
+  const never = new Set(opts.never);
+  return restoreSafely(reply, finder(map.keys(), { word: /[\p{L}\p{N}_]/u }), t => never.has(t) ? undefined : map.get(t), isJson(reply), true);
+}
+
 const JSON_ESC: Record<string, string> = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 const HEX4 = /^[0-9a-fA-F]{4}$/;
 // Unescaped structural quotes become newlines so link tokens cannot cross JSON string boundaries.
-function decodeJson(raw: string): { text: string; map: number[] } {
+// With `whole`, the text is a complete document, so everything outside its strings is blanked too.
+function decodeJson(raw: string, whole = false): { text: string; map: number[] } {
   let text = '';
   const map: number[] = [];
+  let inside = !whole;
   for (let i = 0; i < raw.length; ) {
     const ch = raw[i];
     if (ch === '\\' && i + 1 < raw.length) {
@@ -202,20 +228,12 @@ function decodeJson(raw: string): { text: string; map: number[] } {
       }
     }
     map.push(i);
-    text += ch === '"' ? '\n' : ch;
+    text += ch === '"' || !inside ? '\n' : ch;
+    if (whole && ch === '"') inside = !inside;
     i++;
   }
   map.push(raw.length);
   return { text, map };
-}
-function rawToDec(map: number[], at: number): number {
-  let lo = 0, hi = map.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (map[mid] < at) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 
 const MAX_TAG = 4096;
@@ -286,7 +304,35 @@ function tokenIsPlain(t: string, at: number, len: number): boolean {
   let a = at, b = at + len;
   while (a > 0 && !stop(t.charCodeAt(a - 1))) a--;
   while (b < t.length && !stop(t.charCodeAt(b))) b++;
-  return !LINKISH.test(t.slice(a, b));
+  return !LINKISH.test(t.slice(a, at) + '_' + t.slice(at + len, b));
+}
+
+/** How much of the text added straight after this one could still belong to a link, image or HTML tag. */
+type Open = 'all' | 'first word' | 'none';
+function openAfter(t: string): Open {
+  if (!t) return 'none';
+  if (dangerZones(t + '_').some(([, end]) => end > t.length)) return 'all';
+  return tokenIsPlain(t + '_', t.length, 1) ? 'none' : 'first word';
+}
+/** Where the part of `s` that cannot continue an earlier link begins. */
+function safeFrom(s: string, open: Open): number {
+  if (open === 'none') return 0;
+  const space = open === 'all' ? -1 : s.search(/[\x00-\x20]/);
+  return space < 0 ? s.length : space;
+}
+
+/** The parts of one reply. Apps join them, so a link opened in one part must still count in the next. */
+export class ReplyParts {
+  private seen = '';
+  constructor(private vault: Vault) {}
+  /** Call at the start of each part. */
+  get open() { return openAfter(this.seen); }
+  add(raw: string) { this.seen += raw; }
+  restore(raw: string): string {
+    const from = safeFrom(raw, this.open), rest = raw.slice(from);
+    this.add(raw);
+    return raw.slice(0, from) + this.vault.restore(rest, isJson(rest));
+  }
 }
 
 /** Text looks like a JSON document rather than prose or one of our own tags. */
@@ -304,8 +350,17 @@ const escaped = (s: string, at: number) => {
 export class StreamRestorer {
   private buf = '';
   private json: boolean | null = null;
-  constructor(private vault: Vault) {}
+  private open?: Open;
+  constructor(private vault: Vault, private parts = new ReplyParts(vault)) {}
   push(s: string): string {
+    this.open ??= this.parts.open;
+    this.parts.add(s);
+    const from = safeFrom(s, this.open);
+    if (from === s.length && s) return s;
+    this.open = 'none';
+    return s.slice(0, from) + this.take(s.slice(from));
+  }
+  private take(s: string): string {
     this.buf += s;
     if (!this.vault.size) return this.flush();
     if (this.json === null) {

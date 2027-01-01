@@ -13,12 +13,41 @@
 <body>
 <header class="bar wrap">
   <a class="mark" href="#top">kawarimi</a>
-  <nav aria-label="Page"><a href="#speed">Speed</a><a href="#attack">Leak test</a><a href="#mas">MAS</a><a class="solid" href="#install">Install</a></nav>
+  <nav aria-label="Page"><a href="#list">Lists</a><a href="#attack">Leak test</a><a href="#mas">MAS</a><a class="solid" href="#install">Install</a></nav>
 </header>
 <main id="top">
 <section class="wrap hero">
-  <h1>Let AI do the work without seeing who it is about</h1>
+  <div class="intro"><div>
+  <h1>Give the AI a decoy, not your customer</h1>
   <p class="lead">Kawarimi no jutsu is the ninja trick of leaving a decoy in your place. This package does it with personal data: the AI gets the decoy, and the real details return in the reply. Edit the message and watch.</p>
+  <div class="get"><code id="cmd">npm install kawarimi</code><button class="solid" id="copy">Copy</button></div>
+  </div>
+    <button class="stage" id="stage" aria-pressed="false" aria-label="Swap the customer for a decoy">
+      <svg viewBox="0 0 420 360" aria-hidden="true">
+        <ellipse class="ground" cx="210" cy="322" rx="150" ry="14"/>
+        <g class="person">
+          <path class="scarf" d="M232 158c40-8 66 6 96-10-8 22-34 34-60 32 18 8 34 8 50 4-18 18-58 20-88-2z"/>
+          <path class="cloth" d="M150 318c0-70 10-126 60-136 50 10 60 66 60 136z"/>
+          <path class="fold" d="M182 190l36 52 22-54M176 262h68"/>
+          <circle class="cloth" cx="210" cy="122" r="56"/>
+          <rect class="skin" x="164" y="106" width="92" height="30" rx="15"/>
+          <circle class="eye" cx="191" cy="121" r="6"/><circle class="eye" cx="229" cy="121" r="6"/>
+          <g class="label"><rect x="140" y="272" width="140" height="34" rx="5"/><text x="210" y="295">S1234567D</text></g>
+        </g>
+        <g class="log">
+          <path class="bark" d="M160 118h100v186c0 12-22 20-50 20s-50-8-50-20z"/>
+          <path class="bark" d="M258 196l42-26 12 18-54 42z"/><ellipse class="cut" cx="306" cy="179" rx="7" ry="12" transform="rotate(-32 306 179)"/>
+          <ellipse class="cut" cx="210" cy="118" rx="50" ry="19"/>
+          <path class="ring" d="M176 118a34 12 0 1 0 68 0a34 12 0 1 0-68 0M193 118a17 6 0 1 0 34 0a17 6 0 1 0-34 0"/>
+          <path class="grain" d="M178 152v62M240 148v36M196 226v28M228 236v20"/>
+          <g class="label tagged"><rect x="140" y="272" width="140" height="34" rx="5"/><text x="210" y="295">[NRIC_01]</text></g>
+        </g>
+        <g class="smoke"><circle cx="150" cy="200" r="46"/><circle cx="206" cy="150" r="58"/><circle cx="268" cy="190" r="50"/><circle cx="178" cy="262" r="54"/><circle cx="248" cy="264" r="48"/><circle cx="124" cy="288" r="28"/><circle cx="302" cy="282" r="30"/></g>
+      </svg>
+      <span id="stageText">This is what you send. Tap to swap.</span>
+    </button>
+  </div>
+  <div class="group cases" id="cases" role="group" aria-label="Example messages"></div>
   <div class="lanes">
     <div class="lane">
       <label for="msg">You send</label>
@@ -50,6 +79,21 @@
   <div class="group" id="skipped"></div>
 </section>
 
+<section class="wrap" id="list">
+  <h2>Not sure it will catch everything? Hide the whole list</h2>
+  <p>Detection can miss an unusual name. <code>hideCsv</code> does not guess: every cell becomes a decoy unless you choose to keep that column. Give the safe copy to the AI, then restore its answer.</p>
+  <div class="pair flat">
+    <div><label for="csv">Your CSV</label><textarea id="csv" rows="7" spellcheck="false">name,nric,phone,amount,status
+Zorg Blat,S1234567D,9123 4567,500,late
+Allie Tan,T1234567J,8765 4321,1250,paid
+Xin Q,F1234567N,6222 1111,80,late</textarea></div>
+    <div><h3>Safe to hand over</h3><pre id="csvSafe"></pre></div>
+  </div>
+  <fieldset class="group" id="cols"><legend>Columns the AI may read</legend></fieldset>
+  <div class="proof" aria-live="polite"><h3 id="proofHead"></h3><p id="csvCount"></p></div>
+  <p class="note">This proof does not use detection. It compares the safe copy with your original, cell by cell, then restores it and checks that nothing changed. Values shorter than 4 characters are not searched for.</p>
+</section>
+
 <section class="tint" id="speed"><div class="wrap">
   <h2>Too fast to notice</h2>
   <p>This runs the swap and the restore on a 5,000 character message, over and over, for one second on your device.</p>
@@ -70,6 +114,12 @@
     <div><h3>Simple find and replace</h3><pre id="naive"></pre><p class="verdict" id="naiveV"></p></div>
     <div><h3>kawarimi</h3><pre id="safe"></pre><p class="verdict" id="safeV"></p></div>
   </div>
+  <h3 class="gap">Run the full leak test</h3>
+  <p>The same test ships with the package. It checks hostile replies, and also normal ones, so a tool that never restores anything cannot look perfect.</p>
+  <button class="solid" id="leak">Run it here</button>
+  <div class="scroll" tabindex="0" role="region" aria-label="Leak test results"><table id="leakTable" hidden><thead><tr><th>Case</th><th>Simple find and replace</th><th>kawarimi</th></tr></thead><tbody></tbody></table></div>
+  <p id="leakSum" aria-live="polite"></p>
+  <p>Test your own tool or app: <code>npx kawarimi leak-test my-tool.mjs</code></p>
 </section>
 
 <section class="wrap" id="code">
@@ -83,12 +133,29 @@
 });</ins>
 
 await ai.chat.completions.create({ model, messages });   // unchanged</code></pre>
-  <p>Streaming, tool calls and <code>new Anthropic()</code> work the same way. Files and methods it cannot check are blocked by default.</p>
+  <p>Streaming, tool calls and <code>new Anthropic()</code> work the same way. On the Vercel AI SDK, use <code>kawarimiMiddleware()</code> from <code>kawarimi/ai-sdk</code>. Already use another redaction tool? Pass its tags to <code>safeRestore()</code>. Files and methods it cannot check are blocked by default.</p>
+</section>
+
+<section class="wrap" id="left">
+  <h2>Shift left: fix the leak before there is a breach</h2>
+  <p>Shift left means catching a security problem while the code is being written, when a fix is a small change and no customer is affected.</p>
+  <ol class="steps">
+    <li><h3>Write</h3><p>Wrap the AI client once. Files and methods it cannot check are blocked by default.</p><code>guard(new OpenAI())</code></li>
+    <li><h3>Test</h3><p>Run the leak test on every pull request. A leak fails the build.</p><code>npx kawarimi leak-test</code></li>
+    <li><h3>Rehearse</h3><p>Use watch mode on test data to see what would be hidden. It changes nothing.</p><code>{ watch: true }</code></li>
+    <li><h3>Run</h3><p>Record each call and keep a switch that blocks new ones.</p><code>{ log, killSwitch }</code></li>
+  </ol>
 </section>
 
 <section class="tint" id="mas"><div class="wrap">
   <h2>Where it helps with MAS guidelines</h2>
   <p>kawarimi is one technical control. It does not make a firm compliant, and MAS has not reviewed or endorsed it. The right-hand column is the work that stays with you.</p>
+  <h3>Three places a bank or insurer could use it</h3>
+  <ul class="uses">
+    <li><b>Chasing late payments</b>Staff ask an AI to sort accounts and draft reminders. Hide the list first, keep only the amount and status columns, then restore the drafts.<span>TRM 11.1.1</span></li>
+    <li><b>Summarising complaints</b>Emails arrive full of names, policy numbers and sometimes passwords. Each call is swapped, and detected passwords never come back.<span>TRM 6.4.4, 11.1.1</span></li>
+    <li><b>An agent that reads the web</b>A hostile page tells the agent to send data out. Only the tool arguments you approve get real values, and links keep the decoy.<span>AI 5.16, 5.22</span></li>
+  </ul>
   <h3>Technology Risk Management Guidelines, January 2021</h3>
   <div class="scroll" tabindex="0" role="region" aria-label="Technology Risk Management mapping"><table>
     <thead><tr><th>Paragraph</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
@@ -112,8 +179,8 @@ await ai.chat.completions.create({ model, messages });   // unchanged</code></pr
 
 <section class="wrap" id="install">
   <h2>Try it in your project</h2>
-  <div class="get"><code id="cmd">npm install kawarimi</code><button class="solid" id="copy">Copy</button></div>
-  <p class="links"><a href="https://www.npmjs.com/package/kawarimi">View on npm</a><a href="https://github.com/cheongcode/kawarimi">Source on GitHub</a><a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.3.1.tgz">Download 0.3.1 (.tgz)</a></p>
+  <div class="get"><code>npm install kawarimi</code></div>
+  <p class="links"><a href="https://www.npmjs.com/package/kawarimi">View on npm</a><a href="https://github.com/cheongcode/kawarimi">Source on GitHub</a><a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.4.0.tgz">Download 0.4.0 (.tgz)</a></p>
   <p>Start with <code>watch: true</code>. It reports what would be swapped and changes nothing, so real data still goes to the AI while you check the results.</p>
   <p><strong>Know the limits.</strong> Detection is best effort and misses things, names most of all. Swapped data can be swapped back, so it may still count as customer data. Do not rely on kawarimi as your only control.</p>
 </section>

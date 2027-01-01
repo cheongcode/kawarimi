@@ -1,7 +1,7 @@
 /** Finds sensitive text. Pure functions, no I/O, no dependencies. */
 export type Kind =
   | 'KEY' | 'SECRET' | 'CARD' | 'NRIC' | 'UEN' | 'EMAIL' | 'PHONE' | 'ACCOUNT'
-  | 'REF' | 'ADDRESS' | 'COMPANY' | 'PERSON' | 'LITERAL';
+  | 'REF' | 'ADDRESS' | 'COMPANY' | 'PERSON' | 'VALUE' | 'LITERAL';
 /** `why` names the rule that matched, in plain words. */
 export interface Span { start: number; end: number; kind: Kind; why: string }
 
@@ -10,7 +10,7 @@ export const NEVER_RESTORE: ReadonlySet<Kind> = new Set<Kind>(['KEY', 'SECRET', 
 
 export const PRIORITY: Record<Kind, number> = {
   LITERAL: 0, KEY: 1, SECRET: 2, CARD: 3, NRIC: 4, UEN: 5, EMAIL: 6, ACCOUNT: 7,
-  PHONE: 8, REF: 9, ADDRESS: 10, COMPANY: 11, PERSON: 12,
+  PHONE: 8, REF: 9, ADDRESS: 10, COMPANY: 11, PERSON: 12, VALUE: 13,
 };
 
 // ---------- checksums ----------
@@ -207,6 +207,9 @@ function people(t: string, out: Span[]): void {
       for (let m; (m = re.exec(t)); ) { const e = m.index + m[0].length; add(e - m[1].length, e - (m[1].length - m[1].trimEnd().length), why); }
     }
   }
+  // The last letter of an ID is not the first initial of the name after it.
+  const inId = new Set<number>();
+  for (const s of out) if (s.kind === 'NRIC' || s.kind === 'UEN') for (let i = s.start; i < s.end; i++) inId.add(i);
   let run: Tok[] = [];
   const flush = () => {
     while (run.length && (NOT_NAME.has(run[0].l) || (run.length > 1 && /^\w{3,}ing$/.test(run[0].l) && !SURNAMES.has(run[0].l)))) {
@@ -244,7 +247,7 @@ function people(t: string, out: Span[]): void {
     const strongLower = !cap && s.length > 3 && STRONG_NAMES.has(l) && l !== 'nair';
     // One or two letters touching a digit belong to an ID such as S1234567D, not to the name beside it.
     const adj = s.replace(/-$/, '').length <= 2 && !s.endsWith('.') && !SURNAMES.has(l) && (/\d/.test(t[tok.a - 1] ?? '') || /\d/.test(t[tok.b] ?? ''));
-    if (adj) { flush(); prev = tok.b; continue; }
+    if (adj || inId.has(tok.a)) { flush(); prev = tok.b; continue; }
     if (cap && c < 0x2e80 && !(NOT_NAME.has(l) && run.length)) run.push(tok);
     else if (link && (run.length || l.includes('/'))) run.push(tok);
     else if (strongLower || (run.length && LINKS.has(run[run.length - 1].l) && !NOT_NAME.has(l))) run.push(tok);
@@ -280,7 +283,9 @@ const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.l
 const local = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
 
 /** Find every sensitive span in one string. Result is sorted and never overlaps. */
-export function detect(t: string, extra?: RegExp | null, extraKind?: (s: string) => Kind): Span[] {
+export const detect = (t: string): Span[] => detectWith(t, null);
+/** The same, plus values the caller already knows. */
+export function detectWith(t: string, known: ((t: string) => Span[]) | null): Span[] {
   const out: Span[] = [];
   const push = (start: number, len: number, kind: Kind, why: string) => out.push({ start, end: start + len, kind, why });
   const hasDigit = /\d/.test(t);
@@ -331,7 +336,7 @@ export function detect(t: string, extra?: RegExp | null, extraKind?: (s: string)
   }
   companies(t, out);
   people(t, out);
-  if (extra) each(extra, t, m => push(m.index, m[0].length, extraKind!(m[0]), 'your terms list'));
+  if (known) out.push(...known(t));
   return resolve(out);
 }
 

@@ -1,4 +1,4 @@
-import { Vault, GuardError, StreamRestorer, normalise, uniqueKeys, type VaultOptions } from './vault.js';
+import { Vault, GuardError, StreamRestorer, ReplyParts, normalise, uniqueKeys, isJson, type VaultOptions } from './vault.js';
 import type { Kind } from './detect.js';
 
 export interface LogEntry {
@@ -43,7 +43,7 @@ export class KillSwitch {
 }
 
 type Any = Record<string, any>;
-const HINT = 'Tags such as [PERSON_01] or [ACCOUNT_01] stand for real values that were hidden from you. Copy tags exactly, including brackets. Never guess what they stand for. PERSON numbers follow the alphabetical order of the real names, and [PERSON_01_A] is a short form of the name behind [PERSON_01].';
+export const HINT = 'Tags such as [PERSON_01] or [ACCOUNT_01] stand for real values that were hidden from you. Copy tags exactly, including brackets. Never guess what they stand for. PERSON numbers follow the alphabetical order of the real names, and [PERSON_01_A] is a short form of the name behind [PERSON_01].';
 
 /** Protocol fields that must reach the provider unchanged. */
 const PROTOCOL = new Set(['model', 'role', 'type', 'id', 'name', 'tool_call_id', 'tool_use_id', 'call_id', 'item_id', 'signature', 'encrypted_content', 'tool_choice', 'response_format', 'format', 'media_type', 'cache_control', 'stop_reason', 'status', 'finish_reason', 'prompt_cache_key', 'service_tier', 'reasoning_effort', 'include', 'modalities']);
@@ -56,13 +56,14 @@ const KEY_KIND: [RegExp, Kind][] = [
   [/^(?:home_|mailing_|billing_|street_)?address$/i, 'ADDRESS'],
   [/^company(?:_?name)?$/i, 'COMPANY'],
 ];
-const kindForKey = (k: string) => { const n = normalise(k); return KEY_KIND.find(([re]) => re.test(n))?.[1]; };
+export const kindForKey = (k: string) => { const n = normalise(k); return KEY_KIND.find(([re]) => re.test(n))?.[1]; };
 
 const isNumChar = (c: number) => (c >= 48 && c <= 57) || c === 46 || c === 101 || c === 69 || c === 43 || c === 45;
 const isBigInt = (raw: string) => /^-?\d{7,}$/.test(raw) || (Number.isInteger(Number(raw)) && Math.abs(Number(raw)) >= 1e6);
 
-/** Copy a request, swap every string in it, and return the copy. The caller's object is untouched. */
-export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
+export type Add = (s: string, kind: Kind | undefined, put: (s: string) => void) => void;
+/** Collects every string of a request, so they can all be swapped together. Call `swap` last. */
+export function collector(vault: Vault, allowFiles = false) {
   const texts: string[] = [], kinds: (Kind | undefined)[] = [], set: ((s: string) => void)[] = [];
   const add = (s: string, kind: Kind | undefined, put: (s: string) => void) => { texts.push(s); kinds.push(kind); set.push(put); };
   const after: (() => void)[] = [];
@@ -185,14 +186,17 @@ export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
     }
     return out;
   };
-  const copy = walk(body, '', false, () => {});
-  const swapped = vault.swapAll(texts, kinds);
-  swapped.forEach((s, i) => set[i](s));
-  after.forEach(f => f());
+  const swap = () => { vault.swapAll(texts, kinds).forEach((s, i) => set[i](s)); after.forEach(f => f()); };
+  return { add, walk, swap };
+}
+/** Copy a request, swap every string in it, and return the copy. The caller's object is untouched. */
+export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
+  const { walk, swap } = collector(vault, allowFiles), copy = walk(body, '', false, () => {});
+  swap();
   return copy;
 }
 /** Tool schemas must stay valid, so only their descriptions are swapped. */
-function descriptions(v: any, add: (s: string, k: undefined, put: (s: string) => void) => void): any {
+export function descriptions(v: any, add: Add): any {
   if (Array.isArray(v)) return v.map(x => descriptions(x, add));
   if (!v || typeof v !== 'object') return v;
   const out: Any = {};
@@ -203,28 +207,29 @@ function descriptions(v: any, add: (s: string, k: undefined, put: (s: string) =>
   return out;
 }
 
-class Tools {
+export class Tools {
   used: { name: string; restored: boolean }[] = [];
   constructor(private vault: Vault, private rule: GuardOptions['allowTools']) {}
-  private allowed(name: string): true | string[] | false {
+  allowed(name: string): true | string[] | false {
     const r = this.rule; if (!r) return false;
     if (Array.isArray(r)) return r.includes(name);
     return Object.hasOwn(r, name) ? r[name] : false;
   }
-  args(name: string, input: any): any {
-    const a = this.allowed(name); this.used.push({ name, restored: !!a });
+  args(name: string, input: any, record = true): any {
+    const a = this.allowed(name);
+    if (record) this.used.push({ name, restored: !!a });
     if (!a) return input;
     if (a === true || !input || typeof input !== 'object') return a === true ? this.vault.restoreDeep(input) : input;
     return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, a.includes(k) ? this.vault.restoreDeep(v) : v]));
   }
-  json(name: string, s: string): string {
-    let v; try { v = JSON.parse(s); } catch { this.used.push({ name, restored: false }); return s; }
-    const r = this.args(name, v); return this.used[this.used.length - 1].restored ? JSON.stringify(r) : s;
+  json(name: string, s: string, record = true): string {
+    let v; try { v = JSON.parse(s); } catch { if (record) this.used.push({ name, restored: false }); return s; }
+    const r = this.args(name, v, record); return this.allowed(name) ? JSON.stringify(r) : s;
   }
 }
-const isJson = (s: string) => { if (!/^\s*[{[]/.test(s)) return false; try { JSON.parse(s); return true; } catch { return false; } };
 
 function restoreReply(api: string, r: any, vault: Vault, tools: Tools): any {
+  const parts = new ReplyParts(vault);
   const text = (s: any) => typeof s === 'string' ? vault.restore(s, isJson(s)) : s;
   if (api === 'chat.completions') for (const c of r?.choices ?? []) {
     const m = c.message; if (!m) continue;
@@ -234,10 +239,10 @@ function restoreReply(api: string, r: any, vault: Vault, tools: Tools): any {
       else if (t.custom) tools.used.push({ name: t.custom.name, restored: false });
     }
   } else if (api === 'messages') for (const b of r?.content ?? []) {
-    if (b.type === 'text') b.text = text(b.text);
+    if (b.type === 'text') b.text = parts.restore(b.text);
     else if (b.type === 'tool_use') b.input = tools.args(b.name, b.input);
   } else for (const o of r?.output ?? []) {
-    if (o.type === 'message') for (const c of o.content ?? []) if (c.type === 'output_text') c.text = text(c.text);
+    if (o.type === 'message') for (const c of o.content ?? []) if (c.type === 'output_text') c.text = parts.restore(c.text);
     if (o.type === 'function_call') o.arguments = tools.json(o.name, o.arguments);
   }
   if (api === 'responses' && typeof r?.output_text === 'string')
@@ -283,6 +288,7 @@ async function* streamChat(src: AsyncIterable<any>, vault: Vault, tools: Tools, 
   for (const [index, s] of st) { const delta = finish(s); if (Object.keys(delta).length) { tick(); yield { ...last, choices: [{ index, delta, finish_reason: null }] }; } }
 }
 async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Tools, tick: () => void) {
+  const parts = new ReplyParts(vault);
   const st = new Map<number, { text?: StreamRestorer; tool?: { name: string; args: string } }>();
   function* flush(index: number) {
     const s = st.get(index); if (!s) return;
@@ -295,7 +301,7 @@ async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Too
     tick();
     if (e.type === 'content_block_start') {
       const b = e.content_block;
-      if (b.type === 'text') { const text = new StreamRestorer(vault); st.set(e.index, { text }); if (b.text) b.text = text.push(b.text); }
+      if (b.type === 'text') { const text = new StreamRestorer(vault, parts); st.set(e.index, { text }); if (b.text) b.text = text.push(b.text); }
       else if (b.type === 'tool_use') st.set(e.index, { tool: { name: b.name, args: '' } });
     } else if (e.type === 'content_block_delta') {
       const s = st.get(e.index);
@@ -364,14 +370,13 @@ function addHint(api: string, b: Any): void {
   else b.instructions = b.instructions ? `${b.instructions}\n\n${HINT}` : HINT;
 }
 
-/** Wrap an OpenAI or Anthropic client. Use the result exactly like the original. */
-export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
-  const hostOf = (c: any) => { try { return new URL(c.baseURL).host; } catch { return ''; } };
+/** The log, kill switch and approved-provider checks that every kind of client shares. */
+export function gate(opts: GuardOptions) {
   const write = (e: Omit<LogEntry, 'time'>) => {
     try { opts.log?.({ time: new Date().toISOString(), ...e }); }
     catch (cause) { throw new GuardError(`log failed, so the call was stopped: ${(cause as Error)?.message}`, 'LOG_FAILED'); }
   };
-  const check = (api: string, model?: string, h = hostOf(client)) => {
+  const check = (api: string, model: string | undefined, h: string) => {
     const base = { id: globalThis.crypto.randomUUID(), api, host: h, ...(model !== undefined && { model }) };
     const block = (message: string, code: string): never => { write({ ...base, event: 'blocked', reason: code }); throw new GuardError(message, code); };
     const tick = () => { if (opts.killSwitch?.reason) block(`AI calls are switched off: ${opts.killSwitch.reason}`, 'KILLED'); };
@@ -379,10 +384,17 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
     if (opts.allowHosts && !opts.allowHosts.includes(h)) block(`"${h || 'unknown host'}" is not an approved AI provider`, 'HOST_NOT_ALLOWED');
     return { base, block, tick };
   };
+  return { write, check };
+}
+
+/** Wrap an OpenAI or Anthropic client. Use the result exactly like the original. */
+export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
+  const hostOf = (c: any) => { try { return new URL(c.baseURL).host; } catch { return ''; } };
+  const { write, check } = gate(opts);
   const run = (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
     if (opts.watch) {
       try {
-        const { base } = check(api, body?.model);
+        const { base } = check(api, body?.model, hostOf(client));
         const vault = new Vault(opts);
         let found: Partial<LogEntry>;
         try { swapRequest(body, vault); found = { hidden: vault.counts(), why: vault.reasons() }; }
@@ -396,7 +408,7 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
       }
     }
     const work = (async () => {
-      const at = Date.now(), { base, block, tick } = check(api, body?.model);
+      const at = Date.now(), { base, block, tick } = check(api, body?.model, hostOf(client));
       const vault = new Vault(opts);
       let handedOff = false;
       try {
@@ -447,7 +459,7 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
         if (opts.allowUnguarded || opts.watch) return (...args: any[]) => {
           // The SDK sends absolute URLs as they are, ignoring baseURL.
           const url = p.includes('.') ? undefined : typeof args[0] === 'string' ? args[0] : args[0]?.path;
-          check(p, undefined, /^[a-z][a-z\d+.-]*:/i.test(url ?? '') ? hostOf({ baseURL: url }) : undefined);
+          check(p, undefined, /^[a-z][a-z\d+.-]*:/i.test(url ?? '') ? hostOf({ baseURL: url }) : hostOf(client));
           const res = v.apply(target, args);
           if (res && typeof res === 'object' && typeof ctor === 'function' && ctor !== Object && res instanceof ctor) {
             check(p, undefined, hostOf(res));

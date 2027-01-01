@@ -54,6 +54,76 @@ const ai = guard(new OpenAI(), {
 | OpenAI `responses.create`, without streaming | `.stream()`, `.parse()` and `.asResponse()`, embeddings |
 | Anthropic `messages.create`, with streaming | Images, PDFs and other files |
 
+## Use it with the Vercel AI SDK
+
+```ts
+import { generateText, wrapLanguageModel } from 'ai';
+import { kawarimiMiddleware } from 'kawarimi/ai-sdk';
+
+const model = wrapLanguageModel({
+  model: yourModel,
+  middleware: kawarimiMiddleware({ allowTools: { send_email: ['to'] } }),
+});
+```
+
+`generateText`, `streamText`, structured output and tools work as usual. Use `allowProviders` here instead of `allowHosts`.
+
+## Hide a whole list
+
+Detection can miss an unusual name. `hideCsv` does not guess: every cell becomes a decoy unless you keep its column.
+
+```ts
+import { hideCsv } from 'kawarimi';
+
+const list = hideCsv(csv, { keep: ['amount', 'status'] });
+
+list.csv;                  // safe copy to give the AI
+list.restore(reply);       // real values back in a text reply
+list.restoreCsv(newCsv);   // real values back in a CSV the AI changed
+guard(client, { terms: list.terms });   // catch the same people in later chats
+```
+
+### Prove it worked
+
+`check` compares the safe copy with your original, cell by cell. It does not use detection, so it cannot repeat detection's mistakes:
+
+```ts
+list.check(csv);
+// { hiddenCells: 9, exposed: [], restoresExactly: true }
+```
+
+Formulas the AI adds are made inert with a leading `'`, because a formula can send any cell to a website.
+
+`exposed` lists any row and column where a hidden value can still be read, for example because you kept a column that repeats it. Stop if it is not empty. Values shorter than 4 characters are not searched for.
+
+Kept columns still go through detection. The result of `hideCsv` holds real values in memory, so do not log it.
+
+## Use it with another redaction tool
+
+A plain find and replace also fills in links an attacker planted. `safeRestore` takes any tool's tags:
+
+```ts
+import { safeRestore } from 'kawarimi';
+
+safeRestore(reply, { '<EMAIL_1>': 'jan@example.com' });
+```
+
+## Test for leaks
+
+```
+npx kawarimi leak-test               # test kawarimi
+npx kawarimi leak-test my-tool.mjs   # test your own tool or app
+```
+
+It exits with 1 when something leaks, so it can fail a build. Your file exports an object like this:
+
+```js
+export default {
+  name: 'my tool',
+  hide: text => ({ text: myHide(text), restore: reply => myRestore(reply) }),
+};
+```
+
 ## Try it without changing anything
 
 `watch: true` only reports. **Real data is still sent to the AI**, so use it to check the results first, not as protection.
@@ -116,6 +186,8 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 - Names are the weakest part. Pass `terms` if you have a customer list.
 - Descriptions can still identify someone: "the CEO who resigned after the fire".
 - Base64 and other encoded text is not decoded. Tool schemas are not checked, apart from descriptions.
+- Reasoning from earlier replies and provider options are sent as they are, because providers sign or define them. Do not put personal data there.
+- Hidden characters are removed and full-width letters become normal ones, so a restored cell can differ slightly. `check` reports this as `restoresExactly: false`.
 - An IC number with a wrong check letter is ignored.
 - Streaming holds text back until the next space, and longer inside a link or HTML tag.
 - Tags are numbered per call, so a new name can renumber old ones. This reduces prompt cache hits.
