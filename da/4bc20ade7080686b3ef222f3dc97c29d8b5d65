@@ -1,0 +1,43 @@
+.gitignore
+  s_cba5f68f93ad9c::t_666dc41cd6fd35 4-5
+demo/app.js
+  s_cba5f68f93ad9c::t_c540878fe23a8f 2-5,7-11,13-14,16-29,31-33,35-38,41-42,46,48-62,64-66,68-97,99-103,105
+demo/fonts/LICENSE-zen-antique.txt
+  s_cba5f68f93ad9c::t_f03cb7d0395211 1,5
+demo/fonts/LICENSE-zen-kaku-gothic-new.txt
+  s_cba5f68f93ad9c::t_801100ee2855c5 1-93
+demo/guides.mjs
+  s_cba5f68f93ad9c::t_c7a0aa43817c19 1-130
+demo/icon.svg
+  s_cba5f68f93ad9c::t_e71acbc0a664c9 1
+demo/index.html
+  s_cba5f68f93ad9c::t_3b395da9de5f48 6-23,26-81,84-104,109-120,123-132,136-143,145-148,152-156,158-161,163-172,174-186,189-204,206-221,224-226
+demo/robots.txt
+  s_cba5f68f93ad9c::t_9531894facb382 1-4
+demo/style.css
+  s_cba5f68f93ad9c::t_1d36882a25d4e2 1-6,8-19,21-89
+demo/title.svg
+  s_cba5f68f93ad9c::t_4a0c9628a4ed3d 1
+package.json
+  s_cba5f68f93ad9c::t_9f40d1d31cd5e0 69
+src/leak-test.ts
+  s_cba5f68f93ad9c::t_ccd6d53991aaef 7,77
+vercel.json
+  s_cba5f68f93ad9c::t_72acb51d750473 7-8,13-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da4bc20ade7080686b3ef222f3dc97c29d8b5d65",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
