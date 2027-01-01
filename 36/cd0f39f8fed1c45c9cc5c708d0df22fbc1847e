@@ -1,0 +1,31 @@
+src/detect.ts
+  s_cba5f68f93ad9c::t_819df3c2d22627 11
+src/vault.ts
+  s_cba5f68f93ad9c::t_7d040c4230f2de 1,23-25,29,81-84,142,147-153,155-156,169-219,221-226,229-259,263-264,274-281,292,300-304,306-321,323-324,326-327
+test/leaks.test.mjs
+  s_1b4e99a57e25b2::t_628bf82e92e1ef 1-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36cd0f39f8fed1c45c9cc5c708d0df22fbc1847e",
+  "prompts": {},
+  "sessions": {
+    "s_1b4e99a57e25b2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cfea-39f6-7e53-beae-1fa72c5bd56d",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    },
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
