@@ -1,0 +1,63 @@
+.gitignore
+  s_cba5f68f93ad9c::t_14acedf3070945 1-5
+LICENSE
+  s_cba5f68f93ad9c::t_2895b5bc17ac11 1-9
+README.md
+  s_cba5f68f93ad9c::t_76f88682ce46e6 1-101
+bench/compare.mjs
+  s_cba5f68f93ad9c::t_f43c9ff2c9b671 1-13
+bench/compare2.mjs
+  s_cba5f68f93ad9c::t_bd464c8a3f6d0a 1-13
+bench/holdout.mjs
+  s_cba5f68f93ad9c::t_10290938bda132 1-48
+bench/holdout2.mjs
+  s_cba5f68f93ad9c::t_760258fe0a330b 1-5
+bench/results-set1-first-run.txt
+  s_cba5f68f93ad9c::t_1edbb91f661863 1-37
+bench/results-set2-first-run.txt
+  s_cba5f68f93ad9c::t_a905e231deb7d3 1-21
+bench/rival.mjs
+  s_cba5f68f93ad9c::t_b31d649d002131 1-4
+bench/speed.mjs
+  s_cba5f68f93ad9c::t_a4cfcebb50a943 1-3
+demo/build.mjs
+  s_cba5f68f93ad9c::t_5fd8828a613d8d 1-4
+demo/index.html
+  s_cba5f68f93ad9c::t_a2cae88a17e7a1 1-1122
+demo/template.html
+  s_cba5f68f93ad9c::t_84564178e10f6b 1-86
+package-lock.json
+  s_cba5f68f93ad9c::t_cc12edcb4b39f0 1-1063
+package.json
+  s_cba5f68f93ad9c::t_940c4aac151a05 1-42
+src/detect.ts
+  s_cba5f68f93ad9c::t_aff707f5e3dbd3 1-248
+src/guard.ts
+  s_cba5f68f93ad9c::t_3493bb2f728d42 1-289
+src/index.ts
+  s_cba5f68f93ad9c::t_4a6686a04db552 1-3
+src/node.ts
+  s_cba5f68f93ad9c::t_c3a984520e509b 1-28
+src/vault.ts
+  s_cba5f68f93ad9c::t_261a25f0f6226a 1-208
+test/guard.test.mjs
+  s_cba5f68f93ad9c::t_dae3e0e351045d 1-112
+tsconfig.json
+  s_cba5f68f93ad9c::t_58f63674c93ee2 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c940a1ca678e631d87d19ecde4d36a5c39e8e114",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
