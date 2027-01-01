@@ -28,6 +28,22 @@ export const normalise = (s: string) => {
   return s.replace(HIDDEN, '').replace(WIDE, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 };
 
+/** Number repeated keys, so swapping or restoring keys never drops an entry. */
+export function uniqueKeys(keys: string[]): string[] {
+  const taken = new Set(keys), used = new Set<string>(), next = new Map<string, number>();
+  return keys.map(k => {
+    let key = k;
+    if (used.has(key)) {
+      let n = next.get(k) ?? 2;
+      while (used.has(`${k}_${n}`) || taken.has(`${k}_${n}`)) n++;
+      next.set(k, n + 1);
+      key = `${k}_${n}`;
+    }
+    used.add(key);
+    return key;
+  });
+}
+
 /** Holds the real values for one call. Lives in memory only. */
 export class Vault {
   private back = new Map<string, { value: string; kind: Kind }>();
@@ -149,7 +165,11 @@ export class Vault {
   restoreDeep<T>(v: T): T {
     if (typeof v === 'string') return this.restore(v) as T;
     if (Array.isArray(v)) return v.map(x => this.restoreDeep(x)) as T;
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.restoreDeep(x)])) as T;
+    if (v && typeof v === 'object') {
+      const entries = Object.entries(v), keys = uniqueKeys(entries.map(([k]) => this.restore(k))), out = {};
+      entries.forEach(([, x], i) => Object.defineProperty(out, keys[i], { value: this.restoreDeep(x), enumerable: true, writable: true, configurable: true }));
+      return out as T;
+    }
     return v;
   }
 }
