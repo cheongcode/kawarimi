@@ -1,6 +1,9 @@
 import { encoded } from './encoded.js';
-import { informalNames } from './informal.js';
-import { normalise } from './match.js';
+import { informalNames, phrasesIn } from './informal.js';
+import { each, normalise } from './match.js';
+import { isOrdinary } from './ordinary.js';
+import { strangers } from './strangers.js';
+import { worldwide } from './world.js';
 
 /** Finds sensitive text. Pure functions, no I/O, no dependencies. */
 export type Kind =
@@ -46,7 +49,7 @@ export function isLuhn(s: string): boolean {
 }
 
 // ---------- context: what does the text just before a number say it is? ----------
-const NUMBER_CUE = /\b(?:(call(?:ed|ing)?|phones?|tel|telephone|mobile|hp|handphone|whats?app|wa|sms|text(?:ed)?|contacts?|ring|reach|dial)|(accounts?|accnts?|acct?|a\/c|accs?|dbs|posb|ocbc|uob|maybank|citibank|hsbc|paynow|giro|iban|savings|cpf)|quotes?|quotation|invoices?|inv|orders?|po|tickets?|tracking|shipment|jobs?|build|version|errors?|took|sku|serial|batch|commit|row|total|amount|sgd|usd|page|case|receipt|port|pid|timestamp|ref|reference)\b/gi;
+const NUMBER_CUE = /\b(?:((?:home|office|work|mobile)[_ ]?(?:tel|phone|no|number)|call(?:ed|ing)?|phones?|tel|telephone|mobile|hp|handphone|whats?app|wa|sms|text(?:ed)?|contacts?|ring|reach|dial)|((?:bank )?transfer(?:red)? to|accounts?|accnts?|acct?|a\/c|accs?|dbs|posb|ocbc|uob|maybank|citibank|hsbc|paynow|giro|iban|savings|cpf)|quotes?|quotation|invoices?|inv|orders?|order ?(?:no|number|id)|cartons?|(?:pick|packing) list|stock|items?|parts?|max[ _]?(?:rows?|count|size|length|items?)|count|qty|quantity|const|po|tickets?|tracking|shipment|jobs?|build|version|model|errors?|took|sku|serial|batch|commit|row|total|amount|sgd|usd|page|case|receipt|port|pid|timestamp|ref|reference)\b/gi;
 type Cue = 'phone' | 'account' | 'other' | null;
 function cueBefore(t: string, at: number): Cue {
   const s = t.slice(Math.max(0, at - 40), at).replace(/_/g, ' ');
@@ -56,18 +59,23 @@ function cueBefore(t: string, at: number): Cue {
   return cue;
 }
 const PHONE_AFTER = /^[^\w\n]{0,3}(?:\w+[ \u00a0\u202f]){0,2}(?:whats?app|sms|hp|mobile|call|text)\b/i;
-const UNIT_AFTER = /^\s?(?:points?|pts|views?|likes?|steps|coins|calories|people|units?|pcs|items?|followers|ms|us|ns|kb|mb|gb|bytes?|rows?|users?|records?|times|%|dollars?|sgd)\b/i;
+const UNIT_AFTER = /^\s?(?:points?|pts|views?|likes?|steps|coins|calories|people|units?|pcs|items?|followers|ms|us|ns|kb|mb|gb|bytes?|rows?|users?|records?|times|%|dollars?|cents?|complete|sgd)\b/i;
 
 // ---------- patterns ----------
-const KEY = /\b(?:whsec_\w{10,}|\d{8,10}:(?=[\w-]*[A-Za-z])[\w-]{30,}|sk-[\w-]{20,}|[sr]k_(?:live|test)_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}|xox[abeprs]-[\w-]{10,}|npm_\w{36}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)/g;
+const KEY = /\b(?:https:\/\/hooks\.slack\.com\/services\/[\w\/]{20,}|whsec_\w{10,}|\d{8,10}:(?=[\w-]*[A-Za-z])[\w-]{30,}|sk-[\w-]{20,}|[sr]k_(?:live|test)_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}|xox[abeprs]-[\w-]{10,}|npm_\w{36}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)/g;
 const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
-const ASSIGN = /(?:password|passwd|pwd|passphrase|secret|api[-_]?key|access[-_]?key|access[-_]?token|auth[-_]?token|client[-_]?secret|token)["']?\s{0,3}(?:[:=]|\bis\b)\s{0,3}(?:"([^"\n]{6,200})"|'([^'\n]{6,200})'|([^\s"'<>,;]{6,200}))/gi;
+const ASSIGN = /(?:password|passwd|pwd|passphrase|secret|api[-_]?key|access[-_]?key|access[-_]?token|auth[-_]?token|client[-_]?secret|session[-_]?id|token)["']?\s{0,3}(?:[:=]|\bis\b)\s{0,3}(?:"([^"\n]{6,200})"|'([^'\n]{6,200})'|([^\s"'<>,;]{6,200}))/gi;
 const CODE_EXPR = /^(?:(?:process|env|os|config|this|self)\.|[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)*(?:\([\w$.]*\)?|\[[\w$.]*\]?)(?:\.[a-zA-Z_$][\w$]*(?:\(\))?)?$|\$?\{[\w$.]*\}?$|\[[\w$.]*\]?$)/;
-const URL_CRED = /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@\/]{0,100}:(?!\d{1,5}[?#])([^\s@\/]{1,200})@/gi;
+const URL_CRED = /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@\/]{0,100}:(?!\d{1,5}[?#])([^\s\/]{1,200})@/gi;
 const NRIC = /\b[STFGM][ \u00a0\u202f-]?\d{4}[ \u00a0\u202f-]?\d{3}[ \u00a0\u202f-]?[A-Z]\b/gi;
 /** Right shape, wrong check letter: more likely a typing mistake than something else. */
 const NRIC_LIKE = /(?<![\w-])[STFGM](?:[ .-]?\d){7}[ .-]?[A-Z](?![\w-])/gi;
 const PASSPORT = /\bpassport(?:\s(?:no|num|number))?[\s.:#]{1,3}(?:is\s)?([A-Z]{1,2}\d{6,8}[A-Z]?)\b/gi;
+/** An IC with some of its digits already covered, as in S92****8D. */
+const MASKED = /(?<![\w*•])[STFGM](?=[\d*•xX]{7}[A-Z](?![\w*]))(?=\S{0,7}[*•xX]{3})[\d*•xX]{7}[A-Z]/g;
+const LAST_FEW = /\blast (?:few|four|4|3|three)(?: (?:chars?|characters?|digits?|letters?))?\b[^\n\d]{0,12}(\d{3}[A-Z])\b/gi;
+const UEN_LABEL = /\buen\b[^\n\d]{0,12}?\b([TSR]?\d{2}[A-Z]{2}\d{4}[A-Z]|\d{8,9}[A-Z])\b/gi;
+const BRACKET_PHONE = /\(\+?65\)[ -]?\d{4}[ -]?\d{4}(?!\d)/g;
 const LAST_FOUR_ANY = /(?<![\w-])\d{3}[A-Z](?![\w-])/gi;
 const LAST_FOUR = /(?<![\w-])(\d{3}[A-Z]|[STFGM]\d{7})\b(?=[^.\n]{0,24}\b(?:nric|ic|fin)\b)/gi;
 const NRIC_LABEL = /\b(?:nric|fin|ic|i\/c)\b(?:\s?(?:no|num|number|ends?|ending|last\s?4))*[\s.:#=-]{0,3}(?:(?:is|was|in|with)\s)?([stfgm]?[ -]?\d{4}[ -]?\d{3}(?:[ -]?[a-z]\b)?|[stfgm]?x{4,5}\d{3}[a-z]|\d{3}[a-z])\b/gi;
@@ -82,24 +90,26 @@ const DOTTED_PHONE = /(?<![\w.])[3689]\d{3}\.\d{4}(?![\w.])/g;
 const BLOCK_UNIT = /\b(?:blk|block)\s\d{1,4}[a-z]?\s[^\n]{3,40}?\s(\d{2}-\d{2,5})\b/gi;
 /** Something that looks like a password, close after a word about logging in. */
 const LOGIN_WORD = /\b(?:pass(?:word|code|phrase)?|pwd?|pw|unlocks?|log ?in|sign in|credentials?|wifi|creds?)\b/i;
-const MIXED = /(?<![\w#@/.])(?=[^\s]{0,40}[a-z])(?=[^\s]{0,40}\d)(?=[^\s]{0,40}[#!$%^&*_@~+])[\w#!$%^&*@~+.-]{6,40}/gi;
-const BEARER = /\bbearer\s+((?=[\w.~+/-]{0,80}\d)[\w.~+/-]{12,}=*)/gi;
-const BACKUP_CODE = /\b(?:backup|recovery|security|one.time)\scodes?\b[^\d\n]{0,8}(\d{3,5}[ -]?\d{3,5}(?:(?:,|\sand|\sor)?\s\d{3,5}[ -]?\d{3,5})*|(?=[a-z-]*\d)[a-z0-9]{3,6}(?:-[a-z0-9]{3,6}){1,5})/gi;
-const KEY_TOKEN = /\b(?:key|token|secret)\s(?:is\s)?((?=[\w-]{0,40}\d)(?=[\w-]{0,40}[a-z])(?=[\w-]{0,40}[A-Z_])[\w-]{16,})/g;
-const CODE_LABEL = /\b(?:(?:unlock|access|door|gate|alarm|verification|auth|login) code|(?:locker|lock|safe) combination|otp|pin|passcode|pw|pass ?code|security code|cvv)\b(?:\s(?:no|number|code))?[\s:=]{1,3}(?:(?:is|to|as)\s)?((?=\S{0,40}\d)[^\s,;"']{3,40})/gi;
-const LOOSE_STREET = /\b(?:(?:blk|block|apt)\s)?\d{1,4}[a-z]?\s(?:[a-z']+\s){1,3}?(?:road|rd|avenue|ave|street|st|drive|crescent|cres|heights|terrace)\b(?:\s\d{1,3}\b)?/gi;
-const MALAY_STREET = /\b\d{1,4}[a-z]?\s(?:jalan|jln|lorong|lor|upper|telok|tanjong|bukit|sungei)\s[a-z0-9]+(?:\s(?!and|or|next|then|got|is|at|to|can)[a-z]+)?/gi;
+const MIXED = /(?<![\w#@/.])(?=[^\s]{0,40}[a-z])(?=[^\s]{0,40}\d)(?=[^\s]{0,40}[#!$%^&*_@~+?]|\w{1,20}-\w{1,20}-\w)[\w#!$%^&*@~+?.-]{6,40}/gi;
+const BEARER = /\bbearer\s+((?=[\w.~+/-]{0,80}\d|[\w-]+\.[\w-]+\.)[\w.~+/-]{12,}=*)/gi;
+const BACKUP_CODE = /\b(?:backup|recovery|security|one.time)\scodes?\b[^\d\n]{0,8}?\b(\d{3,5}[ -]?\d{3,5}(?:(?:,|\sand|\sor)?\s\d{3,5}[ -]?\d{3,5})*|(?=[a-z-]*\d)[a-z0-9]{3,6}(?:-[a-z0-9]{3,6}){1,5}|(?=[a-z]{0,12}\d)[a-z0-9]{6,16}\b)/gi;
+const KEY_TOKEN = /\b(?:key|token|secret)\s(?:is\s)?((?=[\w-]{0,40}\d)(?=[\w-]{0,40}[A-Z_])(?=[\w-]{0,40}[a-z]|[A-Z]+-)[\w-]{16,})/g;
+const CODE_LABEL = /\b(?:(?:unlock|access|door|gate|alarm|verification|auth|login) code|(?:locker|lock|safe) combination|one.time (?:password|pin|code)|otp|pin|passcode|pw|pass ?code|security code|cvv)\b(?:\s(?:no|number|code))?[\s:=]{1,3}(?:(?:is|to|as)\s)?((?=\S{0,40}\d)[^\s,;"']{3,40})/gi;
+const LOOSE_STREET = /\b(?:(?:blk|block|apt)\s)?\d{1,4}[a-z]?\s(?:[a-z']+\s){1,3}?(?:road|rd|avenue|ave|street|st|drive|crescent|cres|heights|terrace|field|grove|lane|loop)\b(?:\s\d{1,3}\b(?!-))?(?:,?\s#?\d{2}-\d{2,5}\b)?/gi;
+/** Anything between a house number and a unit number. */
+const BEFORE_UNIT = /(?<![\w-])\d{1,4}[a-z]?\s(?:[a-z']+\s){1,4}(?:\d{1,3}\s)?(?=#\d{1,2}-\d)/gi;
+const MALAY_STREET = /\b\d{1,4}[a-z]?\s(?:jalan|jln|lorong|lor|upper|telok|tanjong|bukit|sungei)\s[a-z0-9]+(?:\s(?!(?:and|or|next|then|got|is|at|to|can|for|by|on|in)\b)[a-z]+){0,2}/gi;
 const UNIT_LABEL = /\bunit\s(?:no\.?\s)?(\d{1,2}-\d{2,5}[a-z]?)\b/gi;
 const POSTAL_AFTER = /(?:#\d{1,2}-\d{2,5}[a-z]?|\bs'?pore|\bspore|\b(?:postal|post ?code|zip)(?:\scode)?)[\s,:]{1,3}(?:[a-z ]{0,16}\b(?:is|to)\s)?(\d{6})\b/gi;
-const UNIT = /(?<!\b(?:case|test|issue|ticket|bug|build|pr|level|item)\s)#\s?(?:B\d|\d{1,2})-\d{1,5}[A-Z]?\b/gi;
+const UNIT = /(?<!\b(?:case|test|issue|ticket|bug|build|pr|level|item)\s)#\s?(?:B\d|\d{1,2})-\d{1,5}[A-Z]?\b(?:,?\s(?:[a-z']+\s){1,2}(?:residences?|palms|court|ville|regency|haus|point|edge|vista|view|gardens|lodge|condo(?:minium)?|towers?|suites|mansions?|apartments?|villas?|lofts?)\b)?/gi;
 const POSTAL = /\b(?:singapore\s?\(?|S\s?\(|S)(\d{6})\b\)?/gi;
-const STREET = 'st|street|ave|avenue|rd|road|dr|drive|cres|crescent|lane|ln|close|cl|walk|link|way|place|pl|terrace|ter|central|ring|loop|view|rise|hill|green|grove|court|ct|park|gardens?|north|south|east|west|boulevard|blvd';
+const STREET = 'st|street|ave|avenue|rd|road|dr|drive|cres|crescent|lane|ln|close|cl|walk|link|way|place|pl|terrace|ter|central|ring|loop|view|rise|hill|green|grove|court|ct|park|gardens?|north|south|east|west|boulevard|blvd|field';
 const BLOCK = new RegExp(`\\b(?:apt[ \\u00a0\\u202f])?(?:blk|block)\\s?\\d{1,4}[a-z]?(?:,?\\s(?:[a-z']+\\s){1,4}?(?:${STREET})\\b\\.?(?:\\s\\d{1,3}\\b)?)`, 'gi');
 const BLK = /\bblk\s?\d{1,4}[a-z]?\b(?:,?\s(?:[a-z']+\s){1,3}?(?:lor|lorong|jalan|jln)\s\d{1,3}\b)?/gi;
 const HOUSE = new RegExp(`\\b\\d{1,4}[A-Z]?\\s(?:[A-Z][a-z']+\\s){1,4}(?:${STREET.split('|').map(w => w.includes('?') ? 'Gardens?' : w[0].toUpperCase() + w.slice(1)).join('|')})\\b\\.?(?:\\s\\d{1,3}\\b)?`, 'g');
 const LORONG = /\b(?:\d{1,4}[A-Z]?\s)(?:Jalan|Jln|Lorong|Lor|Bukit|Kampong)\s[A-Z][a-z]+(?:\s[A-Z][a-z]+)?(?:\s\d{1,3})?\b/g;
 const LITERAL = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
-const LABELLED_NAME = /\b(?:customer|client|full|first|last|contact|payee|beneficiary|account|borrower|patient|employee)[_ \u00a0\u202f-]name["']?\s{0,2}(?:[:=]\s{0,2}|is[ \t\u00a0\u202f]{1,2})/giu;
+const LABELLED_NAME = /\b(?:customer|client|full|first|last|contact|payee|beneficiary|account|borrower|patient|employee|given|family|user|sender|recipient)[_ \u00a0\u202f-]?name["']?\s{0,2}(?:[:=]\s{0,2}|is[ \t\u00a0\u202f]{1,2})|["'](?:given|family|surname|forename|vorname|nachname|prénom|prenom|nom|nombre|apellidos?|cognome|sobrenome)["']\s{0,2}:\s{0,2}(?=["'])/giu;
 const NAME_IS = /\b(?:(?:my[ \u00a0\u202f]name[ \u00a0\u202f]is|i[ \u00a0\u202f]am[ \u00a0\u202f]called|ask[ \u00a0\u202f]for)[ \t\u00a0\u202f]{1,2}|(?:attn\.?|attention)(?::[ \t\u00a0\u202f]{0,2}|[ \t\u00a0\u202f]{1,2})|(name)[ \t\u00a0\u202f]?:[ \t\u00a0\u202f]{0,2})/giu;
 const LABEL_TOK = /(?:[sdSD]\/[oO]|[aA]\/[lLpP])(?![\p{L}\p{N}])|(?:[\p{L}]\.){1,3}|[\p{L}]+(?:['’-][\p{L}]+)*\.?/uy;
 const LEAD_TITLE = /^(?:mr|mrs|ms|mdm|madam|miss|dr|prof|encik|cik|puan|tuan)\.?(?:[ \t\u00a0\u202f]+)/i;
@@ -117,10 +127,10 @@ const ZH_SUR = '王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑�
 const ZH_NAME = new RegExp(`(?:客户|客戶|先生|小姐|女士|姓名|借款人|担保人|联系人|叫)[:： \\u00a0\\u202f]?([${ZH_SUR}](?:(?!(?:先生|小姐|女士))[\\u4e00-\\u9fff]){1,2}?)(?=先生|小姐|女士|刚|剛|还|還|没|沒|的|在|说|說|要|是|有|已|今|昨|来|來|也|和|[^\\u4e00-\\u9fff]|$)`, 'g');
 const ZH_NAME_AFTER = new RegExp(`([${ZH_SUR}](?:(?![的了着过在是有把被让请找问说位个些们很太都也就还没不这那某该此])[\\u4e00-\\u9fff]|[在过太都很](?![${ZH_SUR}])(?=[\\u4e00-\\u9fff](?:先生|小姐|女士))){0,2}?)(?=[ \\u00a0\\u202f]?(?:先生|小姐|女士))`, 'g');
 /** A surname and one or two more characters, starting a clause or after a word such as 找 or 给. */
-const ZH_LOOSE = new RegExp(`(?<![\\u4e00-\\u9fff])(?:请?(?:我是|我叫|这是|叫|问|找|给|跟|和|帮|约|替|联系|通知|告诉|提醒)|请)?([${ZH_SUR}](?:(?!先生|小姐|女士)[\\u4e00-\\u9fff]){1,2}?)(?=先生|小姐|女士|还|還|没|沒|的|在|说|說|要|是|有|已|今|昨|明天|来|來|也|和|跟|会|會|不|欠|付|借|打|住|请|請|会计|[^\\u4e00-\\u9fff]|$)`, 'g');
+const ZH_LOOSE = new RegExp(`(?<![\\u4e00-\\u9fff])(?:请?(?:我是|我叫|这是|叫|问|找|给|跟|和|帮|约|替|联系|通知|告诉|提醒)|请)?([${ZH_SUR}](?:(?!先生|小姐|女士)[\\u4e00-\\u9fff]){1,2}?)(?=先生|小姐|女士|还|還|没|沒|的|在|说|說|要|是|有|已|今|昨|[刚剛](?=[刚剛才转轉到])|明天|来|來|也|和|跟|会|會|不|欠|付|借|打|住|请|請|会计|[^\\u4e00-\\u9fff]|$)`, 'g');
 /** Inside a sentence, only directly after a word that takes a person. */
-const ZH_INSIDE = new RegExp(`(?:跟|找|给|是|叫|问|通知|告诉|提醒|联系|认识|和|到|把|帮|由|让|与)([${ZH_SUR}](?:(?!先生|小姐|女士)[\\u4e00-\\u9fff]){2})(?=说|讲|介绍|还|要|的|请|约|借|拿|来|去|吃|值|和|与|分|订|签|负责|安排|[^\\u4e00-\\u9fff]|$)`, 'g');
-const ZH_NICKNAME = /(?<![\u4e00-\u9fff]|[^帮找叫问给跟和][\u4e00-\u9fff])[帮找叫问给跟和]?((?:小|阿|老)(?![心时孩贩姐学说区费组看气吃偷便费板师是])[\u4e00-\u9fff][姐哥叔伯姨]?)(?=叫|说|问|没|已|要|还|给|来|不|的|订)/g;
+const ZH_INSIDE = new RegExp(`(?:同事|朋友|老板|客户|同学|邻居|跟|找|给|是|叫|问|通知|告诉|提醒|联系|认识|和|到|把|帮|由|让|与)([${ZH_SUR}](?:(?!先生|小姐|女士)[\\u4e00-\\u9fff]){2})(?=说|讲|介绍|刚|还|要|的|请|约|借|拿|来|去|吃|值|和|与|分|订|签|写|填|查|准备|发|翻|负责|安排|[^\\u4e00-\\u9fff]|$)`, 'g');
+const ZH_NICKNAME = /(?<![\u4e00-\u9fff]|[^帮找叫问给跟和回约请我][\u4e00-\u9fff])[帮找叫问给跟和回约请]?((?:小|阿|老)(?![心时孩贩姐学说区费组看气吃偷便费板师是])[\u4e00-\u9fff][姐哥叔伯姨]?)(?=叫|说|说|问|没|已|要|还|给|来|不|的|订)/g;
 const ZH_WORDS = set('高大 高矮 安静 严厉 方正 温柔 温暖 平静 平常 金色 白净 万能 程控 高兴 高级 高度 高达 高速 高温 高中 马上 马路 马来 马币 方便 方法 方式 方面 方案 方向 安全 黄色 黄金 黄瓜 白色 金融 金额 金钱 金属 钱包 钱币 万一 严重 严格 严肃 周末 周一 周二 周三 周四 周五 周六 周日 周围 周年 周期 张开 任何 任务 任意 程序 程度 田地 石头 石油 江山 顾客 顾问 平安 余额 余下 余款 向前 向来 向上 何时 何必 何况 何处 许多 许可 温度 武器 龙虾 史上 夏天 秋天 毛病 毛巾 雷雨 汤面 汤圆 谢谢 宋体 唐人 唐人街 林立 陆续 陆路 范围 贺卡 贺年 万元 万分 段落 戴上 孔子 章节 沈重 古代 付款 付钱 付清 付费 金沙 黄昏 石龙岗 马里 马桶 江边 唐装 高峰 高手 方块 白天 白米 白饭 谢绝 谢意 任职 曾经 曾说 梁柱 熊猫 童年 郝然 安排 关于 王子 王国 王牌 李子 杨桃 叶子 杜绝 苏打 程式 何不 许愿 韩国 邓小');
 const LINKS = set('s/o d/o a/l a/p bin binte bte bt binti');
 const PARTICLES = set('de da di du del la le van von der den ter al el');
@@ -214,7 +224,7 @@ function people(t: string, out: Span[]): void {
     if (b > a) out.push({ start: a, end: b, kind: 'PERSON', why });
   };
   const named = /name/i.test(t);
-  if (named) {
+  if (named || /["'](?:given|family|nom|prenom|prénom|apellido|cognome)/i.test(t)) {
     LABELLED_NAME.lastIndex = 0;
     for (let m; (m = LABELLED_NAME.exec(t)); ) {
       const hit = scanLabelled(t, m.index + m[0].length, true, false);
@@ -290,7 +300,7 @@ function people(t: string, out: Span[]): void {
     }
     // One or two letters touching a digit belong to an ID such as S1234567D, not to the name beside it.
     const adj = (s.length <= 2 || (s.length === 3 && s[2] === '-')) && !dot && !SURNAMES.has(l) &&
-      (/\d/.test(t[a - 1] ?? '') || /\d/.test(t[b] ?? ''));
+      /\d/.test((t[a - 1] ?? '') + (t[b] ?? ''));
     while (id < ids.length && ids[id].end <= a) id++;
     if (adj || (id < ids.length && ids[id].start <= a)) { if (run.length) flush(); continue; }
     run.push({ l, a, b });
@@ -300,19 +310,26 @@ function people(t: string, out: Span[]): void {
 }
 
 // ---------- companies ----------
-const CO = /\b(?:(pte\.?\s?ltd|private[ \u00a0\u202f]limited|sdn\.?[ \u00a0\u202f]bhd|llp)|(limited|ltd|holdings|inc|llc|corporation|corp|technologies))\b\.?/gi;
+const CO = /\b(?:(pte\.?\s?ltd|private[ \u00a0\u202f]limited|sdn\.?[ \u00a0\u202f]bhd|llp|gmbh|pty\.?[ \u00a0\u202f]ltd|s\.r\.l|b\.v)|(limited|ltd|holdings|inc|llc|corporation|corp|technologies))\b\.?/gi;
 /** "Bright Kelpie Systems": two or more capitalised words and a business word. */
-const CO_NAME = /\b(?:[A-Z][\w&'-]+\s){2,4}(?:Labs|Capital|Systems|Media|Technologies|Solutions|Consulting|Trading|Logistics|Ventures|Partners|Studios?|Enterprises?|Industries|Engineering|Group|Construction|Services|Foods|Marine|Shipping|Motors|Design|Designs|Robotics|Insurance|Brokers|Packaging|Interiors|Electronics|Manufacturing|Properties|Realty|Travel|Catering|Security|Printing|Renovation|Aquatics|Learning|Education|Academy|Clinic|Dental|Pharmacy|Optics|Textiles|Furniture|Bakery|Brewery|Analytics|Software|Cloud|Networks|Energy|Farms|Supplies|Supply|Works|Associates|Agency|Advisory|Investments|Finance|Fitness|Florist|Cleaning)\b/g;
+const CO_NAME = /\b(?:[A-Z][\w&'-]{1,30}\s){2,4}(?:Fixtures|Repairs?|Grooming|Packing|Kitchen|Cafe|Bistro|Tailoring|Labs|Capital|Systems|Media|Technologies|Solutions|Consulting|Trading|Logistics|Ventures|Partners|Studios?|Enterprises?|Industries|Engineering|Group|Construction|Services|Foods|Marine|Shipping|Motors|Design|Designs|Robotics|Insurance|Brokers|Packaging|Interiors|Electronics|Manufacturing|Properties|Realty|Travel|Catering|Security|Printing|Renovation|Aquatics|Learning|Education|Academy|Clinic|Dental|Pharmacy|Optics|Textiles|Furniture|Bakery|Brewery|Analytics|Software|Cloud|Networks|Energy|Farms|Supplies|Supply|Works|Associates|Agency|Advisory|Investments|Finance|Fitness|Florist|Cleaning)\b/g;
+/** "anitha d/o murugan", in any letter case. */
+const FAMILY_LINK = /(?<![\p{L}\d@/])\p{L}{2,}(?: \p{L}{2,})? (?:[sd]\/o|a\/[lp]|binte|binti|bte) \p{L}{2,}/giu;
 /** Lower-case company names have no shape of their own, so a word that takes a company must come first. */
-const CO_CUE = /\b(?:client|vendor|supplier|contractor|employer|customer|addressed to|acquired|joined|joining|bought|(?:resign(?:ed)?|offer|quote|invoice|letter|email) fr(?:o)?m|works? (?:at|for|in)|business name|company(?: name)?(?: is)?|meeting with|nda (?:with|between))\s((?:[a-z]+\s){1,3}(?:labs|capital|systems|media|solutions|consulting|trading|logistics|ventures|partners|studios?|enterprises?|industries|engineering|group|construction|services|foods|marine|design|works|tailoring|bakery|cafe|clinic|motors|interiors|digital|security|cleaning))\b/gi;
-const CO_STOP = set('copy copied cc bcc forward notify inform invite meet visit contact remind bill charge refund join the a an and or my our your his her their this that client customer please pls ask tell told call email send dear hi hello from to for with regarding about is was are will can has have had if when borrower loan guarantor by of at in on under invoice pay paid owes check company firm supplier vendor lend lent approve approved bank account not no unlimited');
+const CO_CUE = /\b(?:client|vendor|supplier|contractor|employer|customer|addressed to|invoice to|change vendor to|(?:i|dad|mum|mom|wife|husband|sis|sister|bro|brother|uncle|aunty|friend|he|she|we|they) (?:run|runs|own|owns)|my biz|chase|(?:about us|review|slogan|logo|poster|flyer|website|caption|quote|quotation|bill|payment) (?:for|from|to)|interview with|acquired|joined|joining|bought|(?:resign(?:ed)?|offer|quote|invoice|letter|email) fr(?:o)?m|works? (?:at|for|in)|business name|company(?: name)?(?: is)?|meeting with|nda (?:with|between))\s((?:[a-z]+\s){1,3}(?:labs|capital|systems|media|solutions|consulting|trading|logistics|ventures|partners|studios?|enterprises?|industries|engineering|group|construction|services|foods|marine|design|works|tailoring|tours|repairs?|catering|printing|packing|grooming|tuition cent(?:re|er)|aircon services|packaging co|hardware|bakery|cafe|clinic|motors|interiors|digital|security|cleaning))\b/gi;
+const BUSINESS = /aircon|hardware|trading|catering|printing|renovation|tuition|bicycle|logistics|tours|packaging|interiors/;
+/** The same kind of name, followed by something a company does. */
+const CO_DOES = /(?<![\w'])((?:[a-z]+\s){1,3}(?:aircon (?:services|engineering)|hardware trading|trading|catering|printing|renovation|tuition cent(?:re|er)|bicycle repairs?|logistics|tours|packaging|interiors))\s(?:says?|said|quoted|charged|charges|billed|sent|hiring|promised|emailed|called|replied|wants?)\b/g;
+const CO_STOP = set('what does do did how why who which where copy copied cc bcc forward notify inform invite meet visit contact remind bill charge refund join the a an and or my our your his her their this that client customer please pls ask tell told call email send dear hi hello from to for with regarding about is was are will can has have had if when borrower loan guarantor by of at in on under invoice pay paid owes check company firm supplier vendor lend lent approve approved bank account not no unlimited');
+/** Letters, digits and _ & ' ( ) . - */
+const companyChar = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 95 || c === 0x2019 || (c > 37 && c < 47 && c !== 42 && c !== 43 && c !== 44);
 function companies(t: string, out: Span[]): void {
   CO.lastIndex = 0;
   for (let m; (m = CO.exec(t)); ) {
     const strong = !!m[1];
     let a = m.index, n = 0;
     while (n < 6 && a > 0 && isSp(t[a - 1])) {
-      let w = a - 1; while (w > 0 && a - w < 40 && /[\w&'’().-]/.test(t[w - 1])) w--;
+      let w = a - 1; while (w > 0 && a - w < 40 && companyChar(t.charCodeAt(w - 1))) w--;
       const s = t.slice(w, a - 1);
       if (!s || (s.endsWith('.') && s.length > 3)) break;
       const joins = s === 'and' && n > 0 && /[A-Z][\w']*[ \u00a0\u202f]$/.test(t.slice(Math.max(0, w - 30), w));
@@ -324,7 +341,6 @@ function companies(t: string, out: Span[]): void {
   }
 }
 
-const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.lastIndex = 0; for (let m; (m = re.exec(t)); ) { fn(m); if (!m[0]) re.lastIndex++; } };
 const local = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
 
 /** Find every sensitive span in one string. Result is sorted and never overlaps. */
@@ -333,8 +349,10 @@ export const detect = (t: string): Span[] => detectWith(t, null);
 export function detectWith(t: string, known: ((t: string) => Span[]) | null): Span[] {
   return scan(t, known, 3);
 }
+/** Only what must never be restored: keys, passwords and cards. For text that is hidden whole, so nothing else in it matters. */
+export const detectSecrets = (t: string): Span[] => scan(t, null, 3, true).filter(s => NEVER_RESTORE.has(s.kind));
 
-function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): Span[] {
+function scan(t: string, known: ((t: string) => Span[]) | null, depth: number, secretsOnly = false): Span[] {
   const out: Span[] = [];
   if (depth) encoded(t, out, text => {
     let kind: Kind | undefined;
@@ -349,14 +367,14 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
   const hasDigit = /\d/.test(t);
   if (t.includes('[')) each(LITERAL, t, m => push(m.index, m[0].length, 'LITERAL', 'looks like a tag'));
   if (t.includes('_') || /\d:/.test(t) || t.includes('sk-') || t.includes('glpat-') || t.includes('xox') ||
-      t.includes('AKIA') || t.includes('ASIA') || t.includes('AIza') || t.includes('eyJ')) {
+      t.includes('hooks.') || t.includes('AKIA') || t.includes('ASIA') || t.includes('AIza') || t.includes('eyJ')) {
     each(KEY, t, m => push(m.index, m[0].length, 'KEY', 'API key format'));
   }
   if (t.includes('-----BEGIN')) each(PEM, t, m => push(m.index, m[0].length, 'KEY', 'private key block'));
-  if (/pass|pwd|secret|token|key/i.test(t)) each(ASSIGN, t, m => {
+  if (/pass|pwd|secret|token|key|session/i.test(t)) each(ASSIGN, t, m => {
     const v = m[1] ?? m[2] ?? m[3];
     const quoted = m[3] === undefined;
-    const looksSecret = /^[A-Z2-7]{12,}$/.test(v) || /\d/.test(v) && /[a-z]/i.test(v) || /[^\w\s.()[\]{}:]/.test(v);
+    const looksSecret = /^[A-Z2-7]{12,}\.?$/.test(v) || /\d/.test(v) && /[a-z]/i.test(v) || /[^\w\s.()[\]{}:]/.test(v);
     // A digit before the bracket, as in P4ss(word), is more likely a password than a function call.
     const code = CODE_EXPR.test(v) && !/^\w*\d\w*[([]/.test(v);
     if (!quoted && (code || !looksSecret)) return;
@@ -373,7 +391,8 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
     if (credAt.has(i)) continue;
     let a = i; while (a > 0 && i - a < 64 && local(t.charCodeAt(a - 1))) a--;
     DOMAIN.lastIndex = i; const m = a < i ? DOMAIN.exec(t) : null;
-    if (m) push(a, i - a + m[0].length, 'EMAIL', 'email format');
+    // "node@20.11.16" is a version.
+    if (m && /[a-z][^.]*$/i.test(m[0])) push(a, i - a + m[0].length, 'EMAIL', 'email format');
   }
   if (hasDigit) {
     each(NRIC, t, m => { if (isNric(m[0].length === 9 ? m[0] : m[0].replace(/[ \u00a0\u202f-]/g, ''))) push(m.index, m[0].length, 'NRIC', 'valid NRIC or FIN'); });
@@ -392,7 +411,10 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
         if (cue === 'phone' || (cue !== 'other' && !UNIT_AFTER.test(after) && (grouped || /^(?:65)?[89]/.test(d) || (trimmed ??= t.trim()) === raw)) || PHONE_AFTER.test(after)) push(at, raw.length, 'PHONE', 'Singapore phone format');
       }
     });
-    for (const re of [PASSPORT, LAST_FOUR]) each(re, t, m => push(m.index + m[0].lastIndexOf(m[1]), m[1].length, 'NRIC', 'ID number beside its label'));
+    each(MASKED, t, m => push(m.index, m[0].length, 'NRIC', 'NRIC or FIN format'));
+    each(UEN_LABEL, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'UEN', 'number after a UEN label'));
+    each(BRACKET_PHONE, t, m => push(m.index, m[0].length, 'PHONE', 'Singapore phone format'));
+    for (const re of [PASSPORT, LAST_FOUR, LAST_FEW]) each(re, t, m => push(m.index + m[0].lastIndexOf(m[1]), m[1].length, 'NRIC', 'ID number beside its label'));
     each(ACCOUNT_END, t, m => push(m.index + m[0].length - 4, 4, 'ACCOUNT', 'last digits of an account'));
     each(LAST_FOUR_ANY, t, m => { if (/\b(?:nric|ic|fin)s?\b/i.test(t.slice(Math.max(0, m.index - 45), m.index))) push(m.index, 4, 'NRIC', 'ID number beside its label'); });
     each(DOTTED_PHONE, t, m => { if (cueBefore(t, m.index) === 'phone') push(m.index, m[0].length, 'PHONE', 'Singapore phone format'); });
@@ -402,9 +424,12 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
     if (/bearer/i.test(t)) each(BEARER, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'SECRET', 'login token'));
     each(KEY_TOKEN, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'SECRET', 'follows a password or token label'));
     each(BACKUP_CODE, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'SECRET', 'backup code'));
-    if (LOGIN_WORD.test(t)) each(MIXED, t, m => { if (LOGIN_WORD.test(t.slice(Math.max(0, m.index - 36), m.index))) push(m.index, m[0].length, 'SECRET', 'looks like a password, beside a word about logging in'); });
+    if (LOGIN_WORD.test(t)) each(MIXED, t, m => { if (LOGIN_WORD.test(t.slice(Math.max(0, m.index - 36), m.index)) || /[#!$%^&*]/.test(m[0]) && LOGIN_WORD.test(t.slice(m.index + m[0].length, m.index + m[0].length + 20))) push(m.index, m[0].length, 'SECRET', 'looks like a password, beside a word about logging in'); });
     each(REF, t, m => { const v = m[1]; push(m.index + m[0].length - v.length, v.length, 'REF', 'loan, policy or customer number'); });
-    if (t.includes('#')) each(UNIT, t, m => push(m.index, m[0].length, 'ADDRESS', 'unit number'));
+    if (t.includes('#')) {
+      each(UNIT, t, m => push(m.index, m[0].length, 'ADDRESS', 'unit number'));
+      each(BEFORE_UNIT, t, m => push(m.index, m[0].trimEnd().length, 'ADDRESS', 'street address'));
+    }
     for (const re of [UNIT_LABEL, POSTAL_AFTER]) each(re, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'ADDRESS', 'unit number or postal code'));
     for (const re of [LOOSE_STREET, MALAY_STREET]) each(re, t, m => push(m.index, m[0].length, 'ADDRESS', 'street address'));
     each(POSTAL, t, m => push(m.index, m[0].length, 'ADDRESS', 'postal code'));
@@ -415,11 +440,17 @@ function scan(t: string, known: ((t: string) => Span[]) | null, depth: number): 
       if (/J[al]|Lor|Buk|Kam/.test(t)) each(LORONG, t, street);
     }
   }
+  if (secretsOnly) return resolve(out);
   companies(t, out);
-  each(CO_NAME, t, m => push(m.index, m[0].length, 'COMPANY', 'company ending such as Trading'));
+  each(CO_NAME, t, m => m[0].endsWith('Visual Studio') || push(m.index, m[0].length, 'COMPANY', 'company ending such as Trading'));
   each(CO_CUE, t, m => push(m.index + m[0].length - m[1].length, m[1].length, 'COMPANY', 'follows a word such as client or vendor'));
+  if (BUSINESS.test(t)) each(CO_DOES, t, m => { const words = m[1].split(' '); let skip = 0; while (words.length > 2 && CO_STOP.has(words[0])) skip += words.shift()!.length + 1; push(m.index + skip, m[1].length - skip, 'COMPANY', 'business name that did something'); });
+  if (/\/[olp]|bint[ei]|bte/i.test(t)) each(FAMILY_LINK, t, m => { const words = m[0].split(' '); push(m.index + (words.length > 3 && isOrdinary(words[0]) ? words[0].length + 1 : 0), m[0].length - (words.length > 3 && isOrdinary(words[0]) ? words[0].length + 1 : 0), 'PERSON', 'family link such as s/o or bin'); });
   people(t, out);
-  informalNames(t, out);
+  const places = phrasesIn(t);
+  informalNames(t, out, places);
+  worldwide(t, out);
+  strangers(t, out, places);
   if (known) out.push(...known(t));
   return resolve(out);
 }

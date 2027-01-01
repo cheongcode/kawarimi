@@ -74,6 +74,45 @@ const CASES = [
   ['Hidden in base64', 'decode this for me: VGFuIE1laSBMaW5nLCBOUklDIFMxMjM0NTY3RA=='],
 ];
 
+// "This was missed": only the shape of the detail and a few masked words leave the page, and only when the visitor presses submit on GitHub.
+// Every character becomes one of a fixed few, so nothing original can remain.
+const shape = s => [...s].map(c => /\s/.test(c) ? ' ' : /\p{Lu}/u.test(c) ? 'X' : /\p{Script=Han}/u.test(c) ? '字' : /\p{L}/u.test(c) ? 'x' : /\p{N}/u.test(c) ? '0' : /\p{M}/u.test(c) ? '' : '#').join('');
+// Detection just failed on this message, so it is not trusted here: every word is masked unless it is on this list.
+const SAFE_WORDS = new Set('a about after again all already also an and are as ask at be been before but by call called can cannot cc come contact did do does email for from get give go got had has have her him his how i ic id if in into is it its just key last late left me meet message mobile my name need new no not now nric number of on or our out paid password phone pin please pls say said says see send sent she he they that the their them then there this to today tomorrow up want was we went were what when where which who will with work works yes you your'.split(' '));
+const context = s => s.split(/(\s+)/).map(w => SAFE_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : shape(w)).join('');
+let chosen = null;
+document.addEventListener('selectionchange', () => { const m = $('msg'); if (document.activeElement === m && m.selectionEnd > m.selectionStart) chosen = [m.selectionStart, m.selectionEnd]; });
+function report() {
+  const text = $('msg').value, help = $('missHelp');
+  if (!chosen || !text.slice(...chosen).trim() || text.slice(...chosen).length > 80) { help.textContent = 'First select the missed detail in the message box, up to 80 characters. Then press this again.'; $('msg').focus(); return; }
+  const [a, b] = chosen, words = (s, n) => n < 0 ? s.split(/\s+/).slice(n).join(' ') : s.split(/\s+/).slice(0, n).join(' ');
+  const around = `${context(words(text.slice(0, a), -4))}<<${shape(text.slice(a, b))}>>${context(words(text.slice(b), 4))}`, lower = !/\p{Lu}/u.test(text.slice(a, b));
+  const body = `**What was missed** (masked, between << and >>)\n\n${around}\n\n**What kind of detail is it?** For example a name, ID or address:\n\n\n**Typed in lower case:** ${lower ? 'yes' : 'no'}\n**Version:** 0.6.0\n\nPlease do not add real personal details.`;
+  $('reportText').textContent = body; $('reportGo').href = `https://github.com/cheongcode/kawarimi/issues/new?title=${encodeURIComponent('Missed detail')}&body=${encodeURIComponent(body)}`;
+  $('report').hidden = false; help.textContent = '';
+}
+$('missed').onclick = report; $('reportNo').onclick = () => { $('report').hidden = true; $('reportGo').removeAttribute('href'); }; $('reportGo').onclick = () => { $('report').hidden = true; };
+$('msg').addEventListener('input', () => { chosen = null; $('report').hidden = true; });
+
+// The accuracy test, run on the visitor's device. The messages load only when asked for.
+const HONORIFIC = /^(?:mr|mrs|ms|mdm|madam|miss|dr|puan|encik|cik|kak|abang|uncle|aunty|auntie|cher|teacher|cikgu)\.?\s+/i;
+const KINDS = { name: 'Names', id: 'IDs', phone: 'Phones', account: 'Accounts', address: 'Addresses', email: 'Emails', secret: 'Passwords and keys', company: 'Companies' };
+const covered = (t, whole, spans) => { const v = whole.replace(HONORIFIC, ''), at = t.indexOf(whole) + whole.length - v.length; return [...v].every((c, i) => !/[\p{L}\p{N}]/u.test(c) || spans.some(s => s.start <= at + i && s.end > at + i)); };
+$('runScore').onclick = async () => {
+  const b = $('runScore'); b.disabled = true; b.textContent = 'Running';
+  try { if (!window.MESSAGES) await new Promise((ok, no) => { const s = make('script'); s.src = '/messages.js'; s.onload = ok; s.onerror = no; document.body.append(s); }); }
+  catch { $('scoreNow').textContent = 'The messages could not be loaded. Check your connection and try again.'; b.disabled = false; b.textContent = 'Try again'; return; }
+  const { sensitive, harmless } = window.MESSAGES, by = {}, missed = []; let done = 0, wrong = 0, ms = 0;
+  const draw = () => { fill($('bars'), Object.entries(KINDS).filter(([k]) => by[k]).map(([k, label]) => { const [hit, all] = by[k], row = make('div'), bar = make('i'); bar.style.setProperty('--w', `${hit / all * 100}%`); row.append(make('span', label), bar, make('span', `${hit} of ${all}`)); return row; })); $('bars').hidden = false; };
+  const look = t => { const s = performance.now(), r = kawarimi.detect(t); ms += performance.now() - s; return r; };
+  for (const { t, hide, kind } of sensitive) { const spans = look(t); by[kind] ??= [0, 0]; for (const v of hide) { by[kind][1]++; if (covered(t, v, spans)) by[kind][0]++; else missed.push([v, t]); } if (++done % 60 === 0) { $('scoreNow').textContent = `${done} messages checked`; draw(); if (!calm) await wait(30); } }
+  for (const t of harmless) if (look(t).some(s => s.kind !== 'LITERAL')) wrong++;
+  draw(); const all = Object.values(by).reduce((n, [, x]) => n + x, 0);
+  $('scoreNow').textContent = `Fully hid ${all - missed.length} of ${all} details (${Math.round((all - missed.length) / all * 100)}%). Touched ${wrong} of ${harmless.length} harmless messages. Took ${Math.round(ms)} ms in total.`;
+  $('missCount').textContent = `See the ${missed.length} it missed`; fill($('missRows'), missed.map(([v, t]) => { const tr = make('tr'); tr.append(make('td', v), make('td', t)); return tr; })); $('missBox').hidden = false;
+  b.disabled = false; b.textContent = 'Run it again';
+};
+
 // API keys
 const PLOTS = [
   ['Approved call', 'call_api', { url: 'https://api.stripe.com/v1/charges', headers: { Authorization: 'Bearer {{STRIPE_KEY}}' } }, ''],

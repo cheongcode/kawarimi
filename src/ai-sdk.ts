@@ -16,8 +16,8 @@ type Params = { prompt: Part[]; tools?: Part[]; responseFormat?: Part; abortSign
 type Model = { provider: string; modelId: string };
 type Call<P, R, K extends string> = { params: P; model: Model & Record<K, (params: P) => PromiseLike<R>> };
 
-function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions): P {
-  const { add, walk, swap } = collector(vault, opts.allowFiles, opts.secrets);
+async function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions): Promise<P> {
+  const { add, walk, swap, swapWith } = collector(vault, opts.allowFiles, opts.secrets, !!opts.find);
   function unchecked(part: Part, file = false) {
     if (opts.allowFiles) return part;
     throw new GuardError('', file ? 'UNCHECKED_FILE' : 'UNCHECKED_OBJECT');
@@ -62,7 +62,8 @@ function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions):
     return inputExamples ? field({ ...copy, inputExamples }, 'inputExamples') : copy;
   });
   if (params.responseFormat) safe.responseFormat = descriptions(params.responseFormat, add);
-  swap();
+  if (opts.find && !opts.watch) await swapWith(opts.find);
+  else swap();
   return safe;
 }
 
@@ -147,7 +148,7 @@ export function kawarimiMiddleware(opts: AiSdkOptions = {}) {
     let handedOff = false;
     try {
       let safe = params, reason;
-      try { safe = prepare(opts.watch ? params : policy.scrub(params), vault, opts); }
+      try { safe = await prepare(opts.watch ? params : policy.scrub(params), vault, opts); }
       catch (error) {
         reason = error instanceof GuardError ? error.code : 'UNCHECKED_OBJECT';
         if (!opts.watch) block(WHY[reason] ?? 'this request could not be checked, so it was stopped', reason);
@@ -162,6 +163,8 @@ export function kawarimiMiddleware(opts: AiSdkOptions = {}) {
       write({ ...base, event: 'request', ...found, ...(opts.logBodies && { body: structuredClone(safe) }) });
       const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, ...tools.audit,
         ...(opts.logBodies && body !== undefined && { body }) });
+      // A slow finder leaves time for the switch to change.
+      tick();
       let result: R;
       try { result = await call(safe); }
       catch (error) {
