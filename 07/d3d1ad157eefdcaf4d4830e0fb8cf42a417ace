@@ -1,0 +1,29 @@
+package.json
+  s_cba5f68f93ad9c::t_efe25c35448b71 54-57
+src/ai-sdk.ts
+  s_cba5f68f93ad9c::t_b2ecbcba9c9a6e 1-191
+src/detect.ts
+  s_cba5f68f93ad9c::t_bc6888d124f3dc 210-212,250
+src/guard.ts
+  s_cba5f68f93ad9c::t_4770e6d748669a 218-220,225-227
+test/ai-sdk.test.mjs
+  s_cba5f68f93ad9c::t_8e1c9f50b4f2e5 1-679
+test/detect.test.mjs
+  s_cba5f68f93ad9c::t_ea5b6eeb552f97 177-180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07d3d1ad157eefdcaf4d4830e0fb8cf42a417ace",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
