@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>kawarimi: hide personal data from OpenAI and Claude calls</title>
-<meta name="description" content="Free npm package that swaps names, NRICs, emails and keys for decoys before an AI call, then puts them back safely. Try it live, no sign-up.">
+<meta name="description" content="Free npm package that swaps names, ID numbers, emails and keys for decoys before an AI call, then puts them back safely. Try it live, no sign-up.">
 <link rel="canonical" href="https://kawarimi.vercel.app/">
-<meta name="author" content="Brandon Cheong">
+<meta name="author" content="cheongcode">
+<meta name="google-site-verification" content="LN6WB1sp1QJ5CCN2-Wt2D-_8-g9xMNMpRkAExIbf2-U">
 <meta name="theme-color" content="#0c0c0d">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="kawarimi">
@@ -21,7 +22,7 @@
 <link rel="preload" href="/fonts/zen-kaku-900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/kanji.svg" as="image">
 <link rel="stylesheet" href="/style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"kawarimi","description":"npm package that hides personal data and secrets from OpenAI, Anthropic and Vercel AI SDK calls, then restores them only where it is safe.","applicationCategory":"DeveloperApplication","operatingSystem":"Node.js 20 or later","url":"https://kawarimi.vercel.app/","downloadUrl":"https://www.npmjs.com/package/kawarimi","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Brandon Cheong","url":"https://www.brandoncheong.com"}},{"@type":"SoftwareSourceCode","name":"kawarimi","codeRepository":"https://github.com/cheongcode/kawarimi","programmingLanguage":"TypeScript","license":"https://opensource.org/license/mit"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"kawarimi","description":"npm package that hides personal data and secrets from OpenAI, Anthropic and Vercel AI SDK calls, then restores them only where it is safe.","applicationCategory":"DeveloperApplication","operatingSystem":"Node.js 20 or later","url":"https://kawarimi.vercel.app/","downloadUrl":"https://www.npmjs.com/package/kawarimi","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://kawarimi.vercel.app/og.png","author":{"@type":"Person","name":"cheongcode","url":"https://github.com/cheongcode"}},{"@type":"SoftwareSourceCode","name":"kawarimi","codeRepository":"https://github.com/cheongcode/kawarimi","programmingLanguage":"TypeScript","license":"https://opensource.org/license/mit"}]}</script>
 </head>
 <body>
 <header class="top" id="top">
@@ -29,7 +30,7 @@
   <canvas id="field" role="img" aria-label="Kawarimi no jutsu, written in Japanese. The characters are made of customer records that turn into decoy tags as a line passes."></canvas>
   <div class="wrap intro">
     <h1>The AI gets a decoy. Your customer stays home.</h1>
-    <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, NRICs and keys go out as tags, and the real values return in the reply.</p>
+    <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, ID numbers and keys go out as tags, and the real values return in the reply. It knows Singapore best and works worldwide.</p>
     <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div><p class="open"><a href="/live">Test it on your own text</a></p></div>
   </div>
   <div class="psa"><div class="wrap"><b>Please read: this will not catch everything.</b><p>kawarimi is a lightweight package that covers most everyday cases. No tool finds 100% of personal data. Check it on your own messages, tell it the names you know, and keep your other controls.</p></div></div>
@@ -173,7 +174,7 @@ const model = wrapLanguageModel({
 <section id="guides"><div class="wrap ask">
   <div><h2>Questions</h2>
     <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 89% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
-    <details><summary>Can I make it catch more?</summary><p>Yes, with <code>find</code>. Plug in a pattern for your own staff or policy numbers, or a small AI model that runs on your machine. In our test, rules plus a small model went from 88% to 96% on unseen Singapore messages, but also touched 16% of harmless ones and took about 10 ms each, so it is your choice and not the default.</p></details>
+    <details><summary>Can I make it catch more?</summary><p>Yes, with <code>find</code>. Plug in a pattern for your own staff or policy numbers, or a small AI model that runs on your machine. In our test, rules plus a small model went from 88% to 96% on unseen Singapore messages, but also touched 16% of harmless ones and took about 11 ms each, so it is your choice and not the default.</p></details>
     <details><summary>Where does my data go?</summary><p>Nowhere new. Swapping happens inside your own app, in memory, for one call.</p></details>
     <details><summary>Is swapped data still personal data?</summary><p>It can be swapped back, so it may still count as customer data under the PDPA or banking secrecy. Ask a lawyer.</p></details>
     <details><summary>What is not covered?</summary><p>Images, PDFs and streaming on the OpenAI Responses API. They are blocked by default, so nothing goes through unchecked.</p></details></div>
@@ -183,7 +184,7 @@ const model = wrapLanguageModel({
     <li><a href="/guides/ai-image-link-data-leak">How an image link in an AI reply can leak your data</a></li></ul></div>
 </div></section>
 </main>
-<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
+<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://github.com/cheongcode">cheongcode</a>. Free under the MIT licence.</p></div></footer>
 <script src="/kawarimi.js"></script>
 <script src="/common.js"></script>
 <script src="/app.js"></script>
