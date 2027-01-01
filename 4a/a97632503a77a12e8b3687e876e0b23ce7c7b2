@@ -1,0 +1,27 @@
+src/detect.ts
+  s_cba5f68f93ad9c::t_7d9ea6af5551b8 3
+src/informal.ts
+  s_cba5f68f93ad9c::t_5f67e72c7840a5 3,125-128
+src/match.ts
+  s_cba5f68f93ad9c::t_192bd6bcd9d8e8 37-39
+src/strangers.ts
+  s_cba5f68f93ad9c::t_1207f06499161d 33-37,40-42,45
+src/world.ts
+  s_cba5f68f93ad9c::t_35a9bafe7d4efe 3,90,97-98,114-115,117-118,127-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4aa97632503a77a12e8b3687e876e0b23ce7c7b2",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
