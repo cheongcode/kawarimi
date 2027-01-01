@@ -48,3 +48,11 @@ article{padding-block:clamp(36px,5vw,68px)}article h2{font-size:1.6rem;margin-to
 
 @media(max-width:900px){.title,.intro,.wire,.split,.codes,.ask,.uses>div{grid-template-columns:minmax(0,1fr)}.wire>div+div{border-left:0;border-top:1px solid var(--ink)}.ink .wire>div+div{border-top-color:#5c5c58}.numbers{grid-template-columns:repeat(2,minmax(0,1fr))}#field{height:clamp(240px,66vw,520px)}.codes pre{min-height:0}.wire textarea{min-height:120px}nav{gap:0 18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+.psa{background:var(--wash);border-top:1px solid var(--ink);padding-block:20px}.psa .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:6px clamp(24px,5vw,80px)}.psa b{font-size:1.25rem;line-height:1.35}
+.row,.miss{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.miss{margin-top:24px}.miss button,.plain{background:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor}.miss button:hover,.plain:hover{background:var(--wash)}
+#report{margin-top:18px;border:1px solid var(--ink);padding:18px 20px}#report pre{background:var(--wash);padding:14px 16px;margin-top:10px}#report .row{margin-top:16px}.go{display:inline-flex;align-items:center;min-height:46px;padding:8px 20px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
+.bars{margin-top:26px}.bars div{display:grid;grid-template-columns:minmax(90px,2fr) minmax(0,9fr) minmax(76px,1fr);gap:16px;align-items:center;padding-block:7px}.bars i{display:block;height:20px;background:linear-gradient(var(--red),var(--red)) no-repeat var(--wash);background-size:var(--w) 100%;transition:background-size .5s}.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}#missBox{margin-top:22px}
+@media(max-width:900px){.psa .wrap{grid-template-columns:minmax(0,1fr)}}
+.tools{min-width:860px}.tools tbody th{font-weight:700;width:22%}.tools td:nth-child(2),.tools td:nth-child(3){width:19%}.tools td b{display:block;font-size:1.7rem;font-weight:900;line-height:1.15;letter-spacing:-.02em}.pair th,.pair td{background:var(--ink);color:#fff;border:0}.pair th{padding-left:16px}.why{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:36px}.why p{margin-top:8px;max-width:60ch}
+@media(max-width:900px){.why{grid-template-columns:minmax(0,1fr)}}

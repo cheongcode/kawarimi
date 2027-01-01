@@ -1,6 +1,6 @@
 import { secretPolicy, type Secrets, type SecretUse } from './secrets.js';
-import { Vault, GuardError, StreamRestorer, ReplyParts, normalise, uniqueKeys, isJson, type VaultOptions } from './vault.js';
-import type { Kind } from './detect.js';
+import { Vault, GuardError, StreamRestorer, ReplyParts, normalise, uniqueKeys, isJson, findAll, type Finder, type VaultOptions } from './vault.js';
+import type { Kind, Span } from './detect.js';
 
 export interface LogEntry {
   time: string; id: string; event: 'request' | 'response' | 'blocked' | 'error';
@@ -20,6 +20,8 @@ export interface LogEntry {
   body?: unknown;
 }
 export interface GuardOptions extends VaultOptions {
+  /** Your own finder, such as a pattern for staff IDs or an on-device model. It adds to the built-in rules. Not used in watch mode. */
+  find?: Finder;
   /** Only report what would be swapped. REAL DATA IS STILL SENT. Use it to try the package out. */
   watch?: boolean;
   /** Provider hosts you have approved, e.g. ["api.openai.com"]. Anything else is refused. */
@@ -68,7 +70,7 @@ const isBigInt = (raw: string) => /^-?\d{7,}$/.test(raw) || (Number.isInteger(Nu
 
 export type Add = (s: string, kind: Kind | undefined, put: (s: string) => void) => void;
 /** Collects every string of a request, so they can all be swapped together. Call `swap` last. */
-export function collector(vault: Vault, allowFiles = false, secrets?: Secrets) {
+export function collector(vault: Vault, allowFiles = false, secrets?: Secrets, numbers = false) {
   const texts: string[] = [], kinds: (Kind | undefined)[] = [], set: ((s: string) => void)[] = [];
   const add = (s: string, kind: Kind | undefined, put: (s: string) => void) => { texts.push(s); kinds.push(kind); set.push(put); };
   const after: (() => void)[] = [];
@@ -111,7 +113,7 @@ export function collector(vault: Vault, allowFiles = false, secrets?: Secrets) {
         let j = i + 1;
         while (j < s.length && isNumChar(s.charCodeAt(j))) j++;
         const raw = s.slice(i, j), f = stack[stack.length - 1], kind = f ? kindForKey(f.key) : undefined;
-        if (kind ? isBigInt(raw) : /^-?\d{13,}$/.test(raw)) {
+        if (kind ? isBigInt(raw) : numbers || /^-?\d{13,}$/.test(raw)) {
           parts.push(s.slice(last, i));
           const idx = parts.length;
           parts.push(raw);
@@ -155,8 +157,8 @@ export function collector(vault: Vault, allowFiles = false, secrets?: Secrets) {
       }
       add(v, kind, put); return v;
     }
-    if (typeof v === 'number' && data && Number.isInteger(v) && Math.abs(v) >= 1e6) {
-      const kind = kindForKey(key); if (kind) add(String(v), kind, s => { if (s !== String(v)) put(s); }); return v;
+    if (typeof v === 'number' && data && Number.isInteger(v) && (numbers || Math.abs(v) >= 1e6)) {
+      const kind = Math.abs(v) >= 1e6 ? kindForKey(key) : undefined; if (kind || numbers) add(String(v), kind, s => { if (s !== String(v)) put(s); }); return v;
     }
     if (Array.isArray(v)) { const out: any[] = []; v.forEach((x, i) => { out[i] = walk(x, key, data, y => { out[i] = y; }); }); return out; }
     if (!v || typeof v !== 'object') return v;
@@ -193,8 +195,14 @@ export function collector(vault: Vault, allowFiles = false, secrets?: Secrets) {
     }
     return out;
   };
-  const swap = () => { vault.swapAll(texts, kinds).forEach((s, i) => set[i](s)); after.forEach(f => f()); };
-  return { add, walk, swap };
+  const swap = (extra?: Span[][]) => { vault.swapAll(texts, kinds, extra).forEach((s, i) => set[i](s)); after.forEach(f => f()); };
+  return { add, walk, swap, swapWith: async (find: Finder) => swap(await findAll(find, texts, secrets && /\{\{[A-Z][A-Z0-9_]{1,63}\}\}/g)) };
+}
+/** The same as `swapRequest`, plus whatever the caller's own finder spots. */
+export async function swapRequestWith(find: Finder, body: Any, vault: Vault, allowFiles = false, secrets?: Secrets): Promise<Any> {
+  const { walk, swapWith } = collector(vault, allowFiles, secrets, true), copy = walk(body, '', false, () => {});
+  await swapWith(find);
+  return copy;
 }
 /** Copy a request, swap every string in it, and return the copy. The caller's object is untouched. */
 export function swapRequest(body: Any, vault: Vault, allowFiles = false, secrets?: Secrets): Any {
@@ -425,6 +433,7 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
         return new GuardedPromise(rej, () => rej);
       }
     }
+    if (ropts) ropts = { ...ropts };
     const work = (async () => {
       const at = Date.now(), { base, block, tick } = check(api, body?.model, hostOf(client));
       const vault = new Vault(opts);
@@ -434,13 +443,16 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
         if (body?.previous_response_id || body?.conversation) block('server-side conversations are not supported: send the full history instead', 'SERVER_STATE');
         if (body?.stream && api === 'responses') block('streaming the Responses API is not supported yet', 'UNSUPPORTED');
         let safe: Any;
-        try { safe = swapRequest(policy.scrub(body), vault, opts.allowFiles, opts.secrets); }
+        const input = policy.scrub(body);
+        try { safe = opts.find ? await swapRequestWith(opts.find, input, vault, opts.allowFiles, opts.secrets) : swapRequest(input, vault, opts.allowFiles, opts.secrets); }
         catch (e) { if (e instanceof GuardError) write({ ...base, event: 'blocked', reason: e.code }); throw e; }
         const message = hint(vault);
         if (message) addHint(api, safe, message);
         write({ ...base, event: 'request', hidden: vault.counts(), why: vault.reasons(), ...(opts.logBodies && { body: structuredClone(safe) }) });
         const tools = new Tools(vault, opts.allowTools, policy);
         const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, ...tools.audit, ...(opts.logBodies && body !== undefined && { body }) });
+        // A slow finder leaves time for the switch, the address or the client to change.
+        if (opts.find) { check(api, body?.model, hostOf(client)); if (replaced(ropts)) block('request options cannot replace the body, query or address', 'UNCHECKED_OPTIONS'); }
         let r, wr;
         try {
           const raw = call(safe, ropts);

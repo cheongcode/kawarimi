@@ -32,6 +32,7 @@
     <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, NRICs and keys go out as tags, and the real values return in the reply.</p>
     <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div></div>
   </div>
+  <div class="psa"><div class="wrap"><b>Please read: this will not catch everything.</b><p>kawarimi is a lightweight package that covers most everyday cases. No tool finds 100% of personal data. Check it on your own messages, tell it the names you know, and keep your other controls.</p></div></div>
 </header>
 <main>
 <section id="try"><div class="wrap">
@@ -43,7 +44,9 @@
     <div><h3>Your app shows</h3><p id="back"></p></div>
   </div>
   <div class="scroll" tabindex="0" role="region" aria-label="What was found"><table class="found"><thead><tr><th>Value</th><th>Sent as</th><th>Why</th></tr></thead><tbody id="found"></tbody></table></div>
-  <p class="note" id="none">Nothing was found here. If something should have been, add it to <code>terms</code>, and please <a href="https://github.com/cheongcode/kawarimi/issues">report it</a>.</p>
+  <p class="note" id="none">Nothing was found here.</p>
+  <div class="miss"><button id="missed">Something was missed</button><p id="missHelp" aria-live="polite">Spotted a detail that got through? Select it in the message above, then press this.</p></div>
+  <div id="report" hidden><h3>This is all that will be in the report</h3><pre id="reportText"></pre><p class="note">Letters became x, digits 0 and symbols #, apart from everyday words. Check that nothing private is left before you continue. You still have to press submit on GitHub.</p><div class="row"><a class="go" id="reportGo" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button id="reportNo" class="plain">Cancel</button></div></div>
 </div></section>
 
 <section id="keys" class="ink"><div class="wrap">
@@ -84,6 +87,30 @@
   <p class="note">Test your own tool or app: <code>npx kawarimi leak-test my-tool.mjs</code></p>
 </div></section>
 
+<section id="score"><div class="wrap">
+  <div class="title"><h2>Run the accuracy test yourself</h2><p>800 messy messages from Singapore and around the world, written by another AI that never saw this code. 350 hold something private and 450 do not. They run here, in your browser.</p></div>
+  <div class="row"><button id="runScore">Run the test</button><span id="scoreNow" aria-live="polite"></span></div>
+  <div class="bars" id="bars" hidden></div>
+  <details id="missBox" hidden><summary id="missCount"></summary><div class="scroll" tabindex="0" role="region" aria-label="What was missed"><table><thead><tr><th>Missed</th><th>In this message</th></tr></thead><tbody id="missRows"></tbody></table></div></details>
+  <p class="note">These messages were kept apart and never used to improve the rules. The same AI wrote the ones we did learn from, though, so your own messages may score lower. Book and film titles with a name in them count as mistakes here.</p>
+</div></section>
+
+<section id="together"><div class="wrap">
+  <div class="title"><h2>Every tool has gaps. Use them together</h2><p>We ran the same made-up messages through five open-source tools. This is not a ranking. Each was built for different data, and each finds things the others miss.</p></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison of tools"><table class="tools">
+    <thead><tr><th>Tool</th><th>Singapore messages</th><th>International messages</th><th>Where it shone in our test</th></tr></thead>
+    <tbody>
+      <tr><th>kawarimi</th><td><b>88%</b>touched 4% of harmless</td><td><b>89%</b>touched 11%</td><td>Singapore names, ICs and addresses, in chat with no capitals. Weakest on rare names.</td></tr>
+      <tr><th><a href="https://github.com/newmean-ai/pii">@newmean-ai/pii</a></th><td><b>78%</b>touched 13%</td><td><b>94%</b>touched 31%</td><td>The best international result. Reads 54 languages with a small model on your own machine.</td></tr>
+      <tr><th><a href="https://github.com/openmasq/openmasq">@openmasq/redact</a></th><td><b>45%</b>touched 24%</td><td><b>55%</b>touched 33%</td><td>International names, with its optional model. Swaps in realistic stand-ins.</td></tr>
+      <tr><th><a href="https://github.com/flare-collection/flare-redact">flare-redact</a></th><td><b>25%</b>touched under 1%</td><td><b>48%</b>touched 9%</td><td>National IDs, with the fewest false alarms. Also covers logs, Sentry, and apps in Python, Go and more.</td></tr>
+      <tr><th><a href="https://github.com/tomaszbilka/llm-redact">llm-redact</a></th><td><b>24%</b>touched 9%</td><td><b>38%</b>touched 14%</td><td>Every phone number in both sets, and the fastest of the five.</td></tr>
+      <tr class="pair"><th>kawarimi with @newmean-ai/pii</th><td><b>96%</b>touched 16%</td><td><b>97%</b>touched 34%</td><td>Together they beat either one alone, but hide more harmless text. Connect them with <code>find</code>.</td></tr>
+    </tbody></table></div>
+  <div class="split why"><div><h3>Why we publish this</h3><p>kawarimi is free and made for the community. If another tool fits your data better, use it. If you can run two, do: one tool's blind spot is often another's strength, and layers are safer than any single check. Found a gap? Tell us, and tell them too.</p></div>
+  <div><h3>How it was tested</h3><p>On 1 January 2027, with the strongest options we found in each tool's documentation. Another AI wrote the messages without seeing any tool, and these figures are kawarimi's first try on them. It still has an advantage: we improved it on earlier messages from the same AI. The others were not built for this test, so <a href="https://github.com/cheongcode/kawarimi/tree/main/bench/tools">run it yourself</a>.</p></div></div>
+</div></section>
+
 <section id="lists"><div class="wrap">
   <div class="title"><h2>Do not trust detection? Hide the whole list</h2><p><code>hideCsv</code> does not guess. Every cell is replaced unless you open its column. Press a column name.</p></div>
   <div class="split"><div class="scroll" tabindex="0" role="region" aria-label="Customer list"><table class="list" id="list"></table></div>
@@ -91,10 +118,10 @@
 </div></section>
 
 <section class="red" id="speed"><div class="wrap numbers">
-  <div><b id="each">0.4 ms</b><span id="speedText">for a 5,000 character message, there and back</span><button id="race">Time it here</button></div>
+  <div><b id="each">0.5 ms</b><span id="speedText">for a 5,000 character message, there and back</span><button id="race">Time it here</button></div>
   <div><b>0</b><span>other packages, servers or accounts needed</span></div>
   <div><b>20 of 20</b><span>planted links blocked by the leak test</span></div>
-  <div><b>75%</b><span>of details fully hidden in messy chat it had never seen. Use <code>terms</code> or <code>hideCsv</code> for the rest</span></div>
+  <div><b>89%</b><span>of details fully hidden in messy messages it had never seen. Use <code>terms</code> or <code>hideCsv</code> for the rest</span></div>
 </div></section>
 
 <section id="code"><div class="wrap">
@@ -138,7 +165,8 @@ const model = wrapLanguageModel({
 
 <section id="guides"><div class="wrap ask">
   <div><h2>Questions</h2>
-    <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 75% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
+    <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 89% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
+    <details><summary>Can I make it catch more?</summary><p>Yes, with <code>find</code>. Plug in a pattern for your own staff or policy numbers, or a small AI model that runs on your machine. In our test, rules plus a small model went from 88% to 96% on unseen Singapore messages, but also touched 16% of harmless ones and took about 10 ms each, so it is your choice and not the default.</p></details>
     <details><summary>Where does my data go?</summary><p>Nowhere new. Swapping happens inside your own app, in memory, for one call.</p></details>
     <details><summary>Is swapped data still personal data?</summary><p>It can be swapped back, so it may still count as customer data under the PDPA or banking secrecy. Ask a lawyer.</p></details>
     <details><summary>What is not covered?</summary><p>Images, PDFs and streaming on the OpenAI Responses API. They are blocked by default, so nothing goes through unchecked.</p></details></div>
@@ -148,7 +176,7 @@ const model = wrapLanguageModel({
     <li><a href="/guides/ai-image-link-data-leak">How an image link in an AI reply can leak your data</a></li></ul></div>
 </div></section>
 </main>
-<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.5.0.tgz">Download 0.5.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
+<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
 <script src="/kawarimi.js"></script>
 <script src="/app.js"></script>
 </body>

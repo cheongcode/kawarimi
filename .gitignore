@@ -3,6 +3,7 @@ dist/
 demo/kawarimi.js
 demo/guides/
 demo/sitemap.xml
+demo/messages.js
 *.tgz
 *.jsonl
 .vercel

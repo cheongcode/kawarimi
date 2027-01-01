@@ -1,12 +1,38 @@
 import { finder, fold, normalise, type Hit } from './match.js';
 export { normalise } from './match.js';
-import { detectWith, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
+import { detectWith, resolve, usableAlias, NEVER_RESTORE, PRIORITY, type Kind, type Span } from './detect.js';
 
 export interface VaultOptions {
   /** Values you already know are sensitive, e.g. your customer list. */
   terms?: Partial<Record<Exclude<Kind, 'LITERAL'>, string[]>>;
   /** Values that must never be swapped. Matches the whole value, in any letter case. */
   ignore?: string[];
+}
+/** A value your own finder spotted, by its position in the text. */
+export interface Found { start: number; end: number; kind?: string }
+export type Finder = (text: string) => Found[] | Promise<Found[]>;
+
+/** The parts of a match that lie outside the ranges to keep. */
+function around(f: Found, kept: number[][]): Found[] {
+  const out: Found[] = [];
+  let start = f.start;
+  for (const [a, b] of kept) if (b > start && a < f.end) { if (a > start) out.push({ ...f, start, end: a }); start = b; }
+  if (start < f.end) out.push({ ...f, start });
+  return out;
+}
+
+/** Run a finder over every text. Any failure stops the call, since the text would go out unchecked. */
+export async function findAll(find: Finder, texts: string[], keep?: RegExp): Promise<Span[][]> {
+  const failed = () => new GuardError('your find function failed, so the call was stopped', 'FIND_FAILED');
+  return Promise.all(texts.map(async raw => {
+    const t = normalise(raw);
+    let found: Found[];
+    // Copying fills any holes, so they fail the check below.
+    try { const f = await find(t); found = Array.isArray(f) ? [...f] : f; } catch { throw failed(); }
+    if (!Array.isArray(found) || !found.every(f => Number.isInteger(f?.start) && Number.isInteger(f.end) && f.start >= 0 && f.start < f.end && f.end <= t.length)) throw failed();
+    const kept = keep ? [...t.matchAll(keep)].map(m => [m.index, m.index + m[0].length]) : [];
+    return found.flatMap(f => around(f, kept)).map(f => ({ start: f.start, end: f.end, kind: f.kind && f.kind !== 'LITERAL' && Object.hasOwn(PRIORITY, f.kind) ? f.kind as Kind : 'VALUE', why: 'your find function' }));
+  }));
 }
 export class GuardError extends Error {
   constructor(message: string, readonly code: string) { super(message); this.name = 'GuardError'; }
@@ -81,17 +107,24 @@ export class Vault {
   }
 
   /** Swap a group of strings together, so the same value gets the same tag everywhere. Call once per vault. */
-  swapAll(input: string[], whole: (Kind | undefined)[] = []): string[] {
+  swapAll(input: string[], whole: (Kind | undefined)[] = [], extra: Span[][] = []): string[] {
     if (this.back.size) throw new GuardError('a vault can only be used once', 'VAULT_USED');
     const texts = input.map(normalise);
-    const spans: Span[][] = texts.map((t, i) => whole[i] && t.trim() ? [{ start: 0, end: t.length, kind: whole[i]!, why: 'field name' }] : detectWith(t, this.terms));
+    // Anything once seen as a secret stays one, whatever field or wider match it also sits in.
+    const secrets = new Map<string, Kind>();
+    const spans: Span[][] = texts.map((t, i) => {
+      const own = detectWith(t, this.terms), all = extra[i]?.length ? [...own, ...extra[i]] : own, kept = all.filter(s => NEVER_RESTORE.has(s.kind));
+      for (const s of kept) secrets.set(t.slice(s.start, s.end), s.kind);
+      if (whole[i] && t.trim()) return [{ start: 0, end: t.length, kind: kept[0]?.kind ?? whole[i]!, why: 'field name' }];
+      return all === own ? own : resolve(all);
+    });
     const keep = (v: string) => !this.skip.has(v.toLowerCase());
     if (this.skip.size) spans.forEach((list, i) => { spans[i] = list.filter(s => s.kind === 'LITERAL' || keep(texts[i].slice(s.start, s.end))); });
 
     const found = new Map<string, Kind>();
     texts.forEach((t, i) => spans[i].forEach(s => {
-      const v = t.slice(s.start, s.end), prev = found.get(v);
-      if (!prev || (s.kind !== 'LITERAL' && (prev === 'LITERAL' || PRIORITY[s.kind] < PRIORITY[prev]))) found.set(v, s.kind);
+      const v = t.slice(s.start, s.end), prev = found.get(v), kind = secrets.get(v) ?? s.kind;
+      if (!prev || (kind !== 'LITERAL' && (prev === 'LITERAL' || PRIORITY[kind] < PRIORITY[prev]))) found.set(v, kind);
     }));
 
     // Short forms: after "John Tan", a lone "John" is the same person.

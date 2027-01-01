@@ -3,7 +3,13 @@ import type { Kind, Span } from './detect.js';
 const LIMIT = 1024 * 1024;
 /** Base64 of a nine-character NRIC. In hex it takes 18. */
 const SHORTEST = 12;
-const utf8 = new TextDecoder('utf-8', { fatal: true });
+const strict = new TextDecoder('utf-8', { fatal: true }), lenient = new TextDecoder();
+/** Most tokens are not encoded text. Throwing for each of them costs more than all the other checks here. */
+function asText(bytes: Uint8Array): string | undefined {
+  const text = lenient.decode(bytes);
+  if (!text.includes('\ufffd')) return text;
+  return bytes.some((b, i) => b === 0xef && bytes[i + 1] === 0xbf && bytes[i + 2] === 0xbd) ? strict.decode(bytes) : undefined;
+}
 const alphabet = Uint8Array.from({ length: 128 }, (_, i) => Number(/[\w+/-]/.test(String.fromCharCode(i))));
 
 function possible(t: string): boolean {
@@ -27,12 +33,12 @@ function decode(raw: string, format: Format): string | undefined {
       const start = /^0x/i.test(raw) ? 2 : 0;
       const bytes = new Uint8Array((raw.length - start) / 2);
       for (let i = start; i < raw.length; i += 2) bytes[(i - start) / 2] = parseInt(raw.slice(i, i + 2), 16);
-      return utf8.decode(bytes);
+      return asText(bytes);
     }
     const binary = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return utf8.decode(bytes);
+    return asText(bytes);
   } catch {
     return undefined;
   }

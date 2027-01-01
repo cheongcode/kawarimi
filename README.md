@@ -14,7 +14,7 @@ The AI sees    [PERSON_01], [NRIC_01], owes $500
 You get back   John Tan, S1234567D, owes $500
 ```
 
-> Experimental. Detection is best effort and will miss things. Do not rely on it as your only control.
+> **Please read: this will not catch everything.** kawarimi is a lightweight package that covers most everyday cases. No tool finds 100% of personal data. On messages it had never seen, it fully hid 89% of the details. Test it on your own messages, tell it the names you know with `terms`, and do not make it your only control.
 
 ```
 npm install kawarimi
@@ -22,9 +22,9 @@ npm install kawarimi
 
 ## Is it for you?
 
-**Yes**, if a Node.js app sends customer messages or records to OpenAI or Claude, above all with Singapore data, or if an AI agent reads web pages or emails that could carry a prompt injection.
+**Yes**, if a Node.js app sends customer messages or records to OpenAI or Claude, above all with Singapore data, which it knows best, or if an AI agent reads web pages or emails that could carry a prompt injection.
 
-**No**, if you need strong name detection in many languages. kawarimi uses rules, not a model, so a tool with a trained model will find more names. For cleaning logs only, a log redaction library is a better fit.
+**No**, on its own, if most of your messages are not in English. kawarimi uses rules, not a model, so a tool with a trained model finds more names there. For cleaning logs only, a log redaction library is a better fit.
 
 ## Use it
 
@@ -175,15 +175,62 @@ guard(client, { ignore: ['Orchard Capital Pte Ltd'] });   // never swap this
 
 ## What it finds
 
-NRIC/FIN and UEN (checksums verified), phones, bank accounts, loan and policy numbers, company names, people, addresses, emails, cards, passwords and API keys. It also finds them inside base64, hex and link-encoded text.
+NRIC/FIN and UEN (checksums verified), phones, bank accounts, loan and policy numbers, company names, people, addresses, emails, cards, passwords and API keys.
+
+From other countries: national and tax IDs (among them the US, UK, India, Brazil, Spain, France, Italy, Poland, Sweden, Korea, Mexico, South Africa and the UAE, with check digits where the format has them), IBANs, local phone numbers and street addresses. It also finds them inside base64, hex and link-encoded text.
 
 ## How much it catches
 
-Another AI wrote 1,080 messages the way people in Singapore type, without seeing this code: half with something to hide, half harmless. On the second set, scored before anyone looked at it, kawarimi hid **75%** of the values completely. Version 0.3.1 managed 42%.
+Another AI wrote messages the way people type, without seeing this code. We learned from some and kept 800 apart. On those, at the first try:
 
-The misses were then used to improve it, so today it hides 90% across both sets and wrongly touches about 1 in 100 harmless messages. A value counts only when all of it is hidden. Expect a result closer to 75% on your own messages. Run it yourself: `npm run bench`.
+| Never seen before | Details fully hidden | Harmless messages touched |
+|---|---|---|
+| Singapore | **89%** (185 of 208) | 4% |
+| Other countries | **89%** (140 of 157) | 11%, mostly book and film titles |
+
+A detail counts only when every letter and digit of it is hidden. The same AI wrote the messages we learned from, so yours may score lower. Run it yourself: `npm run bench`, or on [the site](https://kawarimi.vercel.app/#score).
 
 Unusual names and lower-case company names are the weakest part. Use `terms` or `hideCsv` for the ones you know.
+
+## Works best alongside other tools
+
+kawarimi is free and made for the community. This is not a ranking: every tool here has gaps, and together they cover each other.
+
+| Details fully hidden | Singapore messages | International messages |
+|---|---|---|
+| kawarimi | 88% | 89% |
+| [@newmean-ai/pii](https://github.com/newmean-ai/pii) (large) | 78% | 94% |
+| [@openmasq/redact](https://github.com/openmasq/openmasq) (with its model) | 45% | 55% |
+| [flare-redact](https://github.com/flare-collection/flare-redact) | 25% | 48% |
+| [llm-redact](https://github.com/tomaszbilka/llm-redact) | 24% | 38% |
+| **kawarimi with @newmean-ai/pii** | **96%** | **97%** |
+
+Finding more also means touching more harmless text. Harmless messages changed, Singapore then international: flare-redact under 1% and 9%, kawarimi 4% and 11%, llm-redact 9% and 14%, @newmean-ai/pii 13% and 31%, @openmasq/redact 24% and 33%, and the pair 16% and 34%.
+
+Tested on 1 January 2027 with the strongest options we found in each tool's documentation. Here a detail counts when none of its words can still be read, since each tool replaces text differently. Another AI wrote the messages without seeing any tool. kawarimi has an advantage: we improved it on earlier messages from the same AI, and the others were not built for this test. Check for yourself: `bench/tools`.
+
+## Catch more with your own finder
+
+`find` adds to the built-in rules. Use it for formats only you have:
+
+```ts
+guard(new OpenAI(), {
+  find: text => [...text.matchAll(/EMP-\d+/g)].map(m => ({ start: m.index, end: m.index + m[0].length, kind: 'REF' })),
+});
+```
+
+Or plug in a small AI model that runs on your own machine, such as [@newmean-ai/pii](https://www.npmjs.com/package/@newmean-ai/pii):
+
+```ts
+const redactor = await createRedactor({ size: 'medium' });
+const KIND = { ID_NUMBER: 'REF', FINANCIAL: 'ACCOUNT', ORG: 'COMPANY', PERSON_L2: 'PERSON' };
+
+guard(new OpenAI(), {
+  find: async text => (await redactor.redact(text)).spans.map(s => ({ start: s.start, end: s.end, kind: KIND[s.label] ?? s.label })),
+});
+```
+
+With its large model, this raised what we caught in unseen Singapore messages from 88% to 96%. It also touched 16% of harmless messages instead of 4%, and took about 11 ms a message. If your finder fails, the call is stopped. It is not used in watch mode or by `hideCsv`.
 
 ## Where real data does not come back
 

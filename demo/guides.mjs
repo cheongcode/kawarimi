@@ -124,6 +124,9 @@ const page = g => `<!DOCTYPE html>
 </body>
 </html>
 `;
+// The messages never used to improve the rules, for the live accuracy test on the site.
+const sets = ['singapore', 'international'].map(n => JSON.parse(fs.readFileSync(new URL(`../bench/unseen-${n}.json`, here), 'utf8')));
+fs.writeFileSync(new URL('messages.js', here), `window.MESSAGES=${JSON.stringify({ sensitive: sets.flatMap(s => s.sensitive), harmless: sets.flatMap(s => s.harmless) })};\n`);
 fs.mkdirSync(new URL('guides/', here), { recursive: true });
 for (const g of guides) fs.writeFileSync(new URL(`guides/${g.slug}.html`, here), page(g));
 const urls = [['/', '2027-01-01'], ...guides.map(g => [`/guides/${g.slug}`, g.date])];

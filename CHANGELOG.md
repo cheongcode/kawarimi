@@ -1,8 +1,22 @@
 # Changelog
 
-## 0.5.0
+## 0.6.0
 
-Includes everything listed under 0.4.0, which was not published to npm.
+Added
+- Works for messages from other countries: national and tax IDs, IBANs, phones and addresses, and names that are on no list. On messages it had never seen, details hidden went from 25% to 89%.
+- Far more Singapore names in lower case, condo addresses, masked ICs and small company names. On unseen messages, from 78% to 89%, with fewer harmless messages touched.
+- `find`: plug in your own finder, such as a pattern for staff IDs or an on-device model.
+- A fair comparison with four other open-source tools, including where kawarimi does worse, and how to combine them.
+- The site can run the accuracy test live, and can prepare a masked report when something is missed.
+
+Changed
+- The package is 106 KB to download, up from 67 KB, mostly a filter of 20,000 everyday words. A 5,000 character message takes about 0.5 ms.
+
+Fixed
+- Long text made of one repeated short pattern could slow detection down.
+- A label such as "account" could hide the words after it.
+
+## 0.5.0
 
 Added
 - `secrets`: let an AI use an API key it never sees. It writes `{{NAME}}`, and the real key goes in only for the tool, argument and address you approved.

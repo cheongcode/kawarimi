@@ -1,7 +1,7 @@
 {
   "name": "kawarimi",
-  "version": "0.5.0",
-  "description": "Hide personal data and secrets from OpenAI and Anthropic calls, then restore them only where it is safe. Knows Singapore formats: NRIC, FIN, UEN. Zero dependencies.",
+  "version": "0.6.0",
+  "description": "Hide personal data and secrets from OpenAI and Anthropic calls, then restore them only where it is safe. Knows Singapore best (NRIC, FIN, UEN) and covers IDs, accounts and names worldwide. Zero dependencies.",
   "type": "module",
   "license": "MIT",
   "author": "cheongcode",
