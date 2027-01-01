@@ -1,5 +1,9 @@
 node_modules/
 dist/
-demo/bundle.js
+demo/merguard.js
 *.tgz
 *.jsonl
+.vercel
+
+.vercel
+.env*

@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/cheongcode/merguard.git"
   },
-  "homepage": "https://github.com/cheongcode/merguard#readme",
+  "homepage": "https://merguard.vercel.app",
   "bugs": "https://github.com/cheongcode/merguard/issues",
   "keywords": [
     "pii",
@@ -55,7 +55,7 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
-    "demo": "npm run build && esbuild dist/index.js --bundle --format=iife --global-name=merguard --outfile=demo/bundle.js && node demo/build.mjs demo/bundle.js",
+    "demo": "npm run build && esbuild dist/index.js --bundle --minify --format=iife --global-name=merguard --outfile=demo/merguard.js",
     "prepublishOnly": "npm test",
     "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs"
   },

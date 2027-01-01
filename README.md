@@ -2,6 +2,8 @@
 
 Hides personal data and secrets from your OpenAI and Anthropic calls, then puts them back only where it is safe. One wrapper around the client you already use. TypeScript, zero dependencies.
 
+**[Try the live demo](https://merguard.vercel.app)**. It runs in your browser and sends nothing anywhere.
+
 It knows Singapore formats: NRIC, FIN, UEN, local phone numbers, bank accounts, addresses and names.
 
 ```
@@ -96,6 +98,15 @@ It can help with the technical side of some paragraphs in the [MAS Guidelines on
 | 5.22 | Least privilege for agents | `allowTools` |
 | 5.23 | Logging prompts and replies | `log`, `logBodies` |
 
+The [Technology Risk Management Guidelines](https://www.mas.gov.sg/regulation/guidelines/technology-risk-management-guidelines) (January 2021) also apply to systems that call an AI provider:
+
+| Paragraph | Topic | Feature | Still yours to do |
+|---|---|---|---|
+| 6.1.3 | Open-source code | No runtime dependencies, MIT licence | Review and test it |
+| 6.4.4 | Protecting API keys | Detected keys are hidden and never restored | Store, rotate and expire keys |
+| 11.1.1 | Data loss prevention | Swapping, `allowHosts` | Set the policy, test on your own data |
+| 12.2.2 | System logs | `log`, `fileLog` | Control access, retain and review |
+
 Swapped data can be swapped back, so do not assume it falls outside banking secrecy or the PDPA. Ask a lawyer.
 
 ## Limits
@@ -111,4 +122,4 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 
 ## Develop
 
-`npm install && npm test`, then `npm run bench`. Open `demo/index.html` in a browser to play with it. `npm run demo` rebuilds that page.
+`npm install && npm test`, then `npm run bench`. Run `npm run demo`, then open `demo/index.html` in a browser to play with it.
