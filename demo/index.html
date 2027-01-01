@@ -26,7 +26,7 @@
 </head>
 <body>
 <header class="top" id="top">
-  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="/live">Live demo</a><a href="#keys">API keys</a><a href="#leaks">Leak test</a><a href="#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="/live">Live demo</a><a class="extra" href="#keys">API keys</a><a href="#leaks">Leak test</a><a href="#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
   <canvas id="field" role="img" aria-label="Kawarimi no jutsu, written in Japanese. The characters are made of customer records that turn into decoy tags as a line passes."></canvas>
   <div class="wrap intro">
     <h1>The AI gets a decoy. Your customer stays home.</h1>
@@ -93,7 +93,7 @@
   <div class="title"><h2>Run the accuracy test yourself</h2><p>800 messy messages from Singapore and around the world, written by another AI that never saw this code. 350 hold something private and 450 do not. They run here, in your browser.</p></div>
   <div class="row"><button id="runScore">Run the test</button><span id="scoreNow" aria-live="polite"></span></div>
   <div class="bars" id="bars" hidden></div>
-  <details id="missBox" hidden><summary id="missCount"></summary><div class="scroll" tabindex="0" role="region" aria-label="What was missed"><table><thead><tr><th>Missed</th><th>In this message</th></tr></thead><tbody id="missRows"></tbody></table></div></details>
+  <details id="missBox" hidden><summary id="missCount"></summary><div class="scroll" tabindex="0" role="region" aria-label="What was missed"><table class="missed"><thead><tr><th>Missed</th><th>In this message</th></tr></thead><tbody id="missRows"></tbody></table></div></details>
   <p class="note">These messages were kept apart and never used to improve the rules. The same AI wrote the ones we did learn from, though, so your own messages may score lower. Book and film titles with a name in them count as mistakes here.</p>
 </div></section>
 
@@ -115,6 +115,7 @@
 
 <section id="lists"><div class="wrap">
   <div class="title"><h2>Do not trust detection? Hide the whole list</h2><p><code>hideCsv</code> does not guess. Every cell is replaced unless you open its column. Press a column name.</p></div>
+  <p class="note swipe">Swipe the list to see every column.</p>
   <div class="split"><div class="scroll" tabindex="0" role="region" aria-label="Customer list"><table class="list" id="list"></table></div>
   <div><h3>list.check(csv)</h3><pre id="proof"></pre><p class="note">The check compares the two copies cell by cell. It never uses detection, so it cannot repeat detection's mistakes.</p></div></div>
 </div></section>

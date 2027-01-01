@@ -64,3 +64,21 @@ article{padding-block:clamp(36px,5vw,68px)}article h2{font-size:1.6rem;margin-to
 .tune{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px clamp(24px,4vw,64px);margin-top:30px}.tune input{display:block;width:100%;min-height:46px;margin-top:8px;border:1px solid var(--ink);border-radius:0;background:var(--paper);color:inherit;padding:8px 14px;font:1rem var(--mono)}.tune p{color:var(--mid);margin-top:6px}.live .found{margin-top:30px}
 .race div{grid-template-columns:minmax(150px,3fr) minmax(90px,2fr) minmax(0,8fr) minmax(150px,3fr)}.race b{font-size:1.5rem;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
 @media(max-width:900px){.tune{grid-template-columns:minmax(0,1fr)}.desk textarea,#safe{height:230px}.strip{gap:18px}.strip>div:first-child{grid-column:1/-1}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.race div{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding-block:12px}.race i{grid-column:1/-1;grid-row:2;height:12px}.race span:last-child{grid-column:1/-1;text-align:left}}
+.swipe{display:none}.mark{padding-block:6px}summary{padding-block:7px;min-height:44px}details{padding-block:7px}.tools th a{display:inline-block;padding-block:9px;margin-block:-9px}footer p:not(.note) a{display:inline-block;padding-block:8px}
+/* Tablets: the artwork is one row here, so it needs no extra height, and the tables fit. */
+@media(min-width:700px) and (max-width:900px){#field{height:clamp(200px,28vw,260px)}.leaks,.tools{min-width:0}.leaks td:nth-child(n+3),.leaks th:nth-child(n+3){width:118px}}
+/* Phones: each table row becomes a small card, so nothing important sits off screen. */
+@media(max-width:699px){
+.bar{gap:0 20px;padding-block:10px 4px}nav{gap:0 18px;font-size:1rem}.extra{display:none}
+.leaks,.tools,.mas,.found,.missed{min-width:0;display:block}.leaks tbody,.tools tbody,.mas tbody,.found tbody,.missed tbody{display:block}
+.tools thead,.mas thead,.found thead,.missed thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.leaks tr,.tools tr,.mas tr,.found tr,.missed tr{display:grid;border-bottom:1px solid var(--line);padding-block:12px}.leaks :is(td,th),.tools :is(td,th),.mas :is(td,th),.found td,.missed td{display:block;width:auto!important;padding:0;border:0}
+.leaks thead{display:block}.leaks thead tr{border-color:var(--ink);align-items:end;font-size:.95rem;line-height:1.3}.leaks tr{grid-template-columns:minmax(0,1fr) 84px 84px;gap:2px 10px}.leaks th:nth-child(2){display:none}.leaks td:nth-child(2){grid-row:2;grid-column:1/-1;color:var(--mid);overflow-wrap:anywhere;line-height:1.45}.leaks td:nth-child(2) code{font-size:.82rem}.leaks :is(.leak,.safe)::before{margin-right:6px}
+.tools tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;padding-block:18px}.tools tbody th,.tools td:last-child{grid-column:1/-1}.tools tbody th{font-size:1.15rem}.tools td:nth-child(2)::before{content:"Singapore"}.tools td:nth-child(3)::before{content:"International"}.tools td::before,.mas td::before{display:block;color:var(--mid);font-size:.95rem}.tools .pair{background:var(--ink);padding-inline:16px;border:0}.tools .pair td::before{color:#b5b5b0}
+.mas tr{gap:10px;padding-block:18px}.mas td:nth-child(2)::before{content:"What kawarimi does"}.mas td:nth-child(3)::before{content:"Still yours to do"}
+.found tr{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:start}.found td:last-child{grid-column:1/-1;color:var(--mid)}.missed tr{gap:2px}.missed td:first-child{font-weight:700}.missed td{overflow-wrap:anywhere}.missed td:last-child{color:var(--mid)}
+.swipe{display:block;margin:0 0 12px}.code,.codes pre,article pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}.codes code,.code code,article pre code{font-size:inherit;overflow-wrap:anywhere}
+.numbers{gap:30px 20px}.open a{display:inline-block;padding-block:8px}.open{margin-top:8px}
+}
+@media(max-width:699px){.codes pre,article pre{padding:14px;font-size:.84rem}}
+@media(max-width:359px){nav{gap:0 13px;font-size:.95rem}.get{flex-wrap:nowrap}.get code{padding-inline:12px;font-size:.95rem}.get button{padding-inline:14px}}
