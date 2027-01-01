@@ -245,20 +245,25 @@ function restoreReply(api: string, r: any, vault: Vault, tools: Tools): any {
   return r;
 }
 
+/** SDKs end an aborted stream normally, so held text must be dropped rather than flushed. */
+const aborted = (src: any): boolean => !!src?.controller?.signal?.aborted;
+
 async function* streamChat(src: AsyncIterable<any>, vault: Vault, tools: Tools, tick: () => void) {
-  const st = new Map<number, { text: StreamRestorer; calls: Map<number, { name: string; args: string }> }>();
+  const st = new Map<number, { text: StreamRestorer; refusal: StreamRestorer; calls: Map<number, { name: string; args: string }> }>();
   const finish = (s: ReturnType<typeof get>) => {
     const d: Any = {}; const rest = s.text.flush(); if (rest) d.content = rest;
+    const ref = s.refusal.flush(); if (ref) d.refusal = ref;
     if (s.calls.size) d.tool_calls = [...s.calls].map(([index, c]) => ({ index, function: { arguments: tools.json(c.name, c.args) } }));
     s.calls.clear(); return d;
   };
-  const get = (i: number) => st.get(i) ?? st.set(i, { text: new StreamRestorer(vault), calls: new Map() }).get(i)!;
+  const get = (i: number) => st.get(i) ?? st.set(i, { text: new StreamRestorer(vault), refusal: new StreamRestorer(vault), calls: new Map() }).get(i)!;
   let last: any;
   for await (const ch of src) {
     tick(); last = ch;
     for (const c of ch.choices ?? []) {
       const s = get(c.index), d = c.delta ?? (c.delta = {});
       if (typeof d.content === 'string') d.content = s.text.push(d.content);
+      if (typeof d.refusal === 'string') d.refusal = s.refusal.push(d.refusal);
       for (const t of d.tool_calls ?? []) if (t.function) {
         const k = s.calls.get(t.index) ?? s.calls.set(t.index, { name: '', args: '' }).get(t.index)!;
         if (t.function.name) k.name += t.function.name;
@@ -267,16 +272,25 @@ async function* streamChat(src: AsyncIterable<any>, vault: Vault, tools: Tools, 
       if (c.finish_reason) {
         const f = finish(s);
         if (f.content) d.content = (d.content ?? '') + f.content;
+        if (f.refusal) d.refusal = (d.refusal ?? '') + f.refusal;
         if (f.tool_calls) d.tool_calls = [...(d.tool_calls ?? []), ...f.tool_calls];
       }
     }
     yield ch;
   }
   // The provider ended without a finish reason: hand over what is still held.
-  for (const [index, s] of st) { const delta = finish(s); if (Object.keys(delta).length) yield { ...last, choices: [{ index, delta, finish_reason: null }] }; }
+  if (aborted(src)) return;
+  for (const [index, s] of st) { const delta = finish(s); if (Object.keys(delta).length) { tick(); yield { ...last, choices: [{ index, delta, finish_reason: null }] }; } }
 }
 async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Tools, tick: () => void) {
   const st = new Map<number, { text?: StreamRestorer; tool?: { name: string; args: string } }>();
+  function* flush(index: number) {
+    const s = st.get(index); if (!s) return;
+    st.delete(index); tick();
+    const rest = s.text?.flush();
+    if (rest) yield { type: 'content_block_delta', index, delta: { type: 'text_delta', text: rest } };
+    if (s.tool) yield { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: tools.json(s.tool.name, s.tool.args || '{}') } };
+  }
   for await (const e of src) {
     tick();
     if (e.type === 'content_block_start') {
@@ -288,13 +302,60 @@ async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Too
       if (e.delta.type === 'text_delta' && s?.text) { e.delta.text = s.text.push(e.delta.text); if (!e.delta.text) continue; }
       else if (e.delta.type === 'input_json_delta' && s?.tool) { s.tool.args += e.delta.partial_json; continue; }
     } else if (e.type === 'content_block_stop') {
-      const s = st.get(e.index); st.delete(e.index);
-      const rest = s?.text?.flush();
-      if (rest) yield { type: 'content_block_delta', index: e.index, delta: { type: 'text_delta', text: rest } };
-      if (s?.tool) yield { type: 'content_block_delta', index: e.index, delta: { type: 'input_json_delta', partial_json: tools.json(s.tool.name, s.tool.args || '{}') } };
+      yield* flush(e.index);
+    } else if (e.type === 'message_stop') {
+      for (const index of [...st.keys()]) yield* flush(index);
     }
     yield e;
   }
+  if (aborted(src)) return;
+  for (const index of [...st.keys()]) yield* flush(index);
+}
+
+class GuardedPromise<T = any> extends Promise<T> {
+  constructor(private work: Promise<{ data: T; meta?: Any }>, private rawResp?: () => Promise<never>) {
+    super(resolve => resolve(undefined as T));
+  }
+  private val() { return this.work.then(r => r.data); }
+  override then<R1 = T, R2 = never>(onfulfilled?: ((v: T) => R1 | PromiseLike<R1>) | null, onrejected?: ((e: any) => R2 | PromiseLike<R2>) | null) {
+    return this.val().then(onfulfilled, onrejected);
+  }
+  override catch<R = never>(onrejected?: ((e: any) => R | PromiseLike<R>) | null) {
+    return this.val().catch(onrejected);
+  }
+  override finally(onfinally?: (() => void) | null) {
+    return this.val().finally(onfinally);
+  }
+  withResponse(): Promise<Any> {
+    return this.work.then(r => r.meta ? { ...r.meta, data: r.data } : Promise.reject(new GuardError('withResponse() is not available on this client', 'NOT_COVERED')));
+  }
+  asResponse(): Promise<never> {
+    this.work.catch(() => {});
+    return this.rawResp ? this.rawResp() : Promise.reject(new GuardError('asResponse() is not covered because a raw response cannot be restored', 'NOT_COVERED'));
+  }
+}
+
+function wrapStream(api: string, r: any, vault: Vault, tools: Tools, tick: () => void, done: () => void) {
+  let started = false, finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    try { done(); } finally { vault.clear(); }
+  };
+  const iter = () => {
+    if (started) return (async function* () { throw new GuardError('cannot iterate over a consumed stream', 'STREAM_CONSUMED'); })();
+    started = true;
+    const gen = (async function* () {
+      try { yield* (api === 'messages' ? streamMessages : streamChat)(r, vault, tools, tick); }
+      finally { finish(); }
+    })();
+    const ret = gen.return.bind(gen);
+    gen.return = async (v?: any) => { try { return await ret(v); } finally { finish(); } };
+    return gen;
+  };
+  const Ctor = r?.constructor;
+  if (typeof Ctor === 'function' && Ctor !== Object && typeof r.iterator === 'function' && typeof Ctor.prototype?.tee === 'function') return new Ctor(iter, r.controller);
+  return { controller: r?.controller, [Symbol.asyncIterator]: iter };
 }
 
 function addHint(api: string, b: Any): void {
@@ -318,36 +379,59 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
     if (opts.allowHosts && !opts.allowHosts.includes(h)) block(`"${h || 'unknown host'}" is not an approved AI provider`, 'HOST_NOT_ALLOWED');
     return { base, block, tick };
   };
-  const run = async (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
-    const at = Date.now(), { base, block, tick } = check(api, body?.model);
-    const vault = new Vault(opts);
+  const run = (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
     if (opts.watch) {
-      let found: Partial<LogEntry>;
-      try { swapRequest(body, vault); found = { hidden: vault.counts(), why: vault.reasons() }; }
-      catch (e) { found = { reason: (e as GuardError)?.code ?? 'CHECK_FAILED' }; }
-      vault.clear(); write({ ...base, event: 'request', watch: true, ...found });
-      return call(body, ropts);
+      try {
+        const { base } = check(api, body?.model);
+        const vault = new Vault(opts);
+        let found: Partial<LogEntry>;
+        try { swapRequest(body, vault); found = { hidden: vault.counts(), why: vault.reasons() }; }
+        catch (e) { found = { reason: (e as GuardError)?.code ?? 'CHECK_FAILED' }; }
+        finally { vault.clear(); }
+        write({ ...base, event: 'request', watch: true, ...found });
+        return call(body, ropts);
+      } catch (e) {
+        const rej = Promise.reject(e);
+        return new GuardedPromise(rej, () => rej);
+      }
     }
-    if (ropts?.body || ropts?.query) block('request options cannot carry a body or query', 'UNCHECKED_OPTIONS');
-    if (body?.previous_response_id || body?.conversation) block('server-side conversations are not supported: send the full history instead', 'SERVER_STATE');
-    if (body?.stream && api === 'responses') block('streaming the Responses API is not supported yet', 'UNSUPPORTED');
-    let safe: Any;
-    try { safe = swapRequest(body, vault, opts.allowFiles); }
-    catch (e) { if (e instanceof GuardError) write({ ...base, event: 'blocked', reason: e.code }); throw e; }
-    if (opts.hint !== false && vault.size) addHint(api, safe);
-    write({ ...base, event: 'request', hidden: vault.counts(), why: vault.reasons(), ...(opts.logBodies && { body: structuredClone(safe) }) });
-    const tools = new Tools(vault, opts.allowTools);
-    const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, tools: tools.used, ...(opts.logBodies && body !== undefined && { body }) });
-    let r;
-    try { r = await call(safe, ropts); }
-    catch (e) { write({ ...base, event: 'error', ms: Date.now() - at, reason: (e as Error)?.name }); throw e; }
-    tick();
-    if (!body?.stream) {
-      const seen = opts.logBodies ? structuredClone(JSON.parse(JSON.stringify(r))) : undefined;
-      restoreReply(api, r, vault, tools); done(seen); vault.clear(); return r;
-    }
-    const inner = (api === 'messages' ? streamMessages : streamChat)(r, vault, tools, tick);
-    return { controller: r.controller, async *[Symbol.asyncIterator]() { try { yield* inner; } finally { done(); vault.clear(); } } };
+    const work = (async () => {
+      const at = Date.now(), { base, block, tick } = check(api, body?.model);
+      const vault = new Vault(opts);
+      let handedOff = false;
+      try {
+        if (ropts?.body || ropts?.query) block('request options cannot carry a body or query', 'UNCHECKED_OPTIONS');
+        if (body?.previous_response_id || body?.conversation) block('server-side conversations are not supported: send the full history instead', 'SERVER_STATE');
+        if (body?.stream && api === 'responses') block('streaming the Responses API is not supported yet', 'UNSUPPORTED');
+        let safe: Any;
+        try { safe = swapRequest(body, vault, opts.allowFiles); }
+        catch (e) { if (e instanceof GuardError) write({ ...base, event: 'blocked', reason: e.code }); throw e; }
+        if (opts.hint !== false && vault.size) addHint(api, safe);
+        write({ ...base, event: 'request', hidden: vault.counts(), why: vault.reasons(), ...(opts.logBodies && { body: structuredClone(safe) }) });
+        const tools = new Tools(vault, opts.allowTools);
+        const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, tools: tools.used, ...(opts.logBodies && body !== undefined && { body }) });
+        let r, wr;
+        try {
+          const raw = call(safe, ropts);
+          if (typeof raw?.withResponse === 'function') { wr = await raw.withResponse(); r = wr.data; }
+          else r = await raw;
+        } catch (e) { write({ ...base, event: 'error', ms: Date.now() - at, reason: (e as Error)?.name }); throw e; }
+        tick();
+        if (!body?.stream) {
+          const seen = opts.logBodies ? structuredClone(JSON.parse(JSON.stringify(r))) : undefined;
+          restoreReply(api, r, vault, tools); done(seen);
+          return { data: r, meta: wr };
+        }
+        const stream = wrapStream(api, r, vault, tools, tick, done);
+        handedOff = true;
+        // The live body would bypass restoring, the kill switch and the log.
+        const { status, statusText, headers } = wr?.response ?? {};
+        return { data: stream, meta: wr && { ...wr, response: new Response(null, { status, statusText, headers }) } };
+      } finally {
+        if (!handedOff) vault.clear();
+      }
+    })();
+    return new GuardedPromise(work);
   };
 
   const COVERED: Record<string, string> = { 'chat.completions.create': 'chat.completions', 'messages.create': 'messages', 'responses.create': 'responses' };
