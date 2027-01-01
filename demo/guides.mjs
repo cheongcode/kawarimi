@@ -116,7 +116,7 @@ const page = g => `<!DOCTYPE html>
 ] }).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
-<header class="guide-top ink"><div class="bar"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="/#try">Live demo</a><a href="/#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+<header class="guide-top ink"><div class="bar"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="/live">Live demo</a><a href="/#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
 <div class="wrap guide"><h1>${esc(g.title)}</h1><p>${esc(g.intro)}</p></div></header>
 <main><article class="wrap guide">${g.body}
 <h2>Keep reading</h2><ul class="guides">${guides.filter(x => x !== g).map(x => `<li><a href="/guides/${x.slug}">${esc(x.title)}</a></li>`).join('')}</ul></article></main>
@@ -129,5 +129,5 @@ const sets = ['singapore', 'international'].map(n => JSON.parse(fs.readFileSync(
 fs.writeFileSync(new URL('messages.js', here), `window.MESSAGES=${JSON.stringify({ sensitive: sets.flatMap(s => s.sensitive), harmless: sets.flatMap(s => s.harmless) })};\n`);
 fs.mkdirSync(new URL('guides/', here), { recursive: true });
 for (const g of guides) fs.writeFileSync(new URL(`guides/${g.slug}.html`, here), page(g));
-const urls = [['/', '2027-01-01'], ...guides.map(g => [`/guides/${g.slug}`, g.date])];
+const urls = [['/', '2027-01-01'], ['/live', '2027-01-01'], ...guides.map(g => [`/guides/${g.slug}`, g.date])];
 fs.writeFileSync(new URL('sitemap.xml', here), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${SITE}${u}</loc><lastmod>${d}</lastmod></url>`).join('\n')}\n</urlset>\n`);

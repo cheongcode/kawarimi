@@ -25,12 +25,12 @@
 </head>
 <body>
 <header class="top" id="top">
-  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="#try">Inspector</a><a href="#keys">API keys</a><a href="#leaks">Leak test</a><a href="#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="/live">Live demo</a><a href="#keys">API keys</a><a href="#leaks">Leak test</a><a href="#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
   <canvas id="field" role="img" aria-label="Kawarimi no jutsu, written in Japanese. The characters are made of customer records that turn into decoy tags as a line passes."></canvas>
   <div class="wrap intro">
     <h1>The AI gets a decoy. Your customer stays home.</h1>
     <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, NRICs and keys go out as tags, and the real values return in the reply.</p>
-    <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div></div>
+    <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div><p class="open"><a href="/live">Test it on your own text</a></p></div>
   </div>
   <div class="psa"><div class="wrap"><b>Please read: this will not catch everything.</b><p>kawarimi is a lightweight package that covers most everyday cases. No tool finds 100% of personal data. Check it on your own messages, tell it the names you know, and keep your other controls.</p></div></div>
 </header>
@@ -44,9 +44,10 @@
     <div><h3>Your app shows</h3><p id="back"></p></div>
   </div>
   <div class="scroll" tabindex="0" role="region" aria-label="What was found"><table class="found"><thead><tr><th>Value</th><th>Sent as</th><th>Why</th></tr></thead><tbody id="found"></tbody></table></div>
+  <p class="note">Want more room, your own files and a speed test? <a href="/live">Open the live demo</a>.</p>
   <p class="note" id="none">Nothing was found here.</p>
   <div class="miss"><button id="missed">Something was missed</button><p id="missHelp" aria-live="polite">Spotted a detail that got through? Select it in the message above, then press this.</p></div>
-  <div id="report" hidden><h3>This is all that will be in the report</h3><pre id="reportText"></pre><p class="note">Letters became x, digits 0 and symbols #, apart from everyday words. Check that nothing private is left before you continue. You still have to press submit on GitHub.</p><div class="row"><a class="go" id="reportGo" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button id="reportNo" class="plain">Cancel</button></div></div>
+  <div id="report" hidden><h3>This is all that will be in the report</h3><pre id="reportText"></pre><p class="note">Letters became x, digits 0 and symbols #, apart from a few words such as "name" and "call". Check it first: opening GitHub sends this text to GitHub. It becomes public when you press submit there.</p><div class="row"><a class="go" id="reportGo" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button id="reportNo" class="plain">Cancel</button></div></div>
 </div></section>
 
 <section id="keys" class="ink"><div class="wrap">
@@ -163,6 +164,12 @@ const model = wrapLanguageModel({
   </div>
 </section>
 
+<section id="models"><div class="wrap">
+  <div class="title"><h2>Works with more than OpenAI and Claude</h2><p>Many providers accept the same format as OpenAI. Point the OpenAI client at them and list their address in <code>allowHosts</code>.</p></div>
+  <div class="split why"><div><h3>Works today</h3><ul class="plain-list"><li>OpenAI and Claude, through their own packages</li><li>Language models in the Vercel AI SDK, version 7</li><li>Gemini, Mistral, DeepSeek, Groq and OpenRouter, through their OpenAI-style address</li><li>Models on your own computer, through Ollama</li></ul></div>
+  <div><h3>What we want to add next</h3><ul class="plain-list"><li>Google's and Mistral's own packages</li><li>Streaming on the OpenAI Responses API</li><li>Text inside PDFs and images</li><li>More languages and more countries' formats</li></ul><p class="note">These are plans, not promises. <a href="https://github.com/cheongcode/kawarimi/issues">Tell us which one you need</a>.</p></div></div>
+</div></section>
+
 <section id="guides"><div class="wrap ask">
   <div><h2>Questions</h2>
     <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 89% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
@@ -178,6 +185,7 @@ const model = wrapLanguageModel({
 </main>
 <footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
 <script src="/kawarimi.js"></script>
+<script src="/common.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

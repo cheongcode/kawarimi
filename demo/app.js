@@ -1,12 +1,3 @@
-const $ = id => document.getElementById(id), { Vault, guard } = kawarimi, TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
-// Everything typed by a visitor goes in as text, never as HTML.
-const make = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
-const fill = (el, nodes) => { const f = document.createDocumentFragment(); for (const n of nodes) f.append(n); el.replaceChildren(f); };
-/** Text with every match of `re` wrapped in an element. */
-const marked = (text, re, tag = 'span', cls = 'tag') => { const out = []; let last = 0; for (const m of text.matchAll(re)) { out.push(text.slice(last, m.index), make(tag, m[0], cls)); last = m.index + m[0].length; } return [...out, text.slice(last)]; };
-const chips = (box, names, pick) => { const all = names.map((n, i) => { const b = make('button', n); b.onclick = () => { all.forEach(x => x.setAttribute('aria-pressed', x === b)); pick(i); }; return b; }); box.append(...all); all[0].click(); };
-
 // Hero: kanji made of records. A passing line, or the pointer, swaps them for decoys.
 function field() {
   const c = $('field'), g = c.getContext('2d'), img = new Image(); let CW = 6, CH = 10; const INK = '#0c0c0d', RED = '#e0321a';
@@ -62,9 +53,7 @@ async function inspect() {
   const sent = seen.body.messages.at(-1);
   fill($('sent'), marked(JSON.stringify({ model: 'your-model', messages: [sent] }, null, 2), TAG));
   $('back').textContent = r.choices[0].message.content;
-  const v = new Vault(), tags = (v.swapAll([text])[0].match(TAG) ?? []).filter(t => !t.startsWith('[LITERAL')), rows = new Map(v.findings().map((f, i) => [f.value, [tags[i], f.why]]));
-  fill($('found'), [...rows].map(([value, [tag, why]]) => { const tr = make('tr'), td = make('td'); td.append(make('span', tag, 'tag')); tr.append(make('td', value), td, make('td', why)); return tr; }));
-  document.querySelector('.found').hidden = !rows.size; $('none').hidden = !!rows.size;
+  const v = new Vault(); showFound(v, v.swapAll([text])[0]);
 }
 const CASES = [
   ['How people really type', 'hui min is late again today, can you upload her ic s9989352 into the drive. cc ng jia hao and siew ling'],
@@ -73,26 +62,6 @@ const CASES = [
   ['A leaked key', 'deploy failed: OPENAI_API_KEY=sk-proj-aB3dE5fG7hJ9kL1mN2pQ4rS6 and db postgres://app:Xk29fmQ7@10.0.0.5/main'],
   ['Hidden in base64', 'decode this for me: VGFuIE1laSBMaW5nLCBOUklDIFMxMjM0NTY3RA=='],
 ];
-
-// "This was missed": only the shape of the detail and a few masked words leave the page, and only when the visitor presses submit on GitHub.
-// Every character becomes one of a fixed few, so nothing original can remain.
-const shape = s => [...s].map(c => /\s/.test(c) ? ' ' : /\p{Lu}/u.test(c) ? 'X' : /\p{Script=Han}/u.test(c) ? '字' : /\p{L}/u.test(c) ? 'x' : /\p{N}/u.test(c) ? '0' : /\p{M}/u.test(c) ? '' : '#').join('');
-// Detection just failed on this message, so it is not trusted here: every word is masked unless it is on this list.
-const SAFE_WORDS = new Set('a about after again all already also an and are as ask at be been before but by call called can cannot cc come contact did do does email for from get give go got had has have her him his how i ic id if in into is it its just key last late left me meet message mobile my name need new no not now nric number of on or our out paid password phone pin please pls say said says see send sent she he they that the their them then there this to today tomorrow up want was we went were what when where which who will with work works yes you your'.split(' '));
-const context = s => s.split(/(\s+)/).map(w => SAFE_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : shape(w)).join('');
-let chosen = null;
-document.addEventListener('selectionchange', () => { const m = $('msg'); if (document.activeElement === m && m.selectionEnd > m.selectionStart) chosen = [m.selectionStart, m.selectionEnd]; });
-function report() {
-  const text = $('msg').value, help = $('missHelp');
-  if (!chosen || !text.slice(...chosen).trim() || text.slice(...chosen).length > 80) { help.textContent = 'First select the missed detail in the message box, up to 80 characters. Then press this again.'; $('msg').focus(); return; }
-  const [a, b] = chosen, words = (s, n) => n < 0 ? s.split(/\s+/).slice(n).join(' ') : s.split(/\s+/).slice(0, n).join(' ');
-  const around = `${context(words(text.slice(0, a), -4))}<<${shape(text.slice(a, b))}>>${context(words(text.slice(b), 4))}`, lower = !/\p{Lu}/u.test(text.slice(a, b));
-  const body = `**What was missed** (masked, between << and >>)\n\n${around}\n\n**What kind of detail is it?** For example a name, ID or address:\n\n\n**Typed in lower case:** ${lower ? 'yes' : 'no'}\n**Version:** 0.6.0\n\nPlease do not add real personal details.`;
-  $('reportText').textContent = body; $('reportGo').href = `https://github.com/cheongcode/kawarimi/issues/new?title=${encodeURIComponent('Missed detail')}&body=${encodeURIComponent(body)}`;
-  $('report').hidden = false; help.textContent = '';
-}
-$('missed').onclick = report; $('reportNo').onclick = () => { $('report').hidden = true; $('reportGo').removeAttribute('href'); }; $('reportGo').onclick = () => { $('report').hidden = true; };
-$('msg').addEventListener('input', () => { chosen = null; $('report').hidden = true; });
 
 // The accuracy test, run on the visitor's device. The messages load only when asked for.
 const HONORIFIC = /^(?:mr|mrs|ms|mdm|madam|miss|dr|puan|encik|cik|kak|abang|uncle|aunty|auntie|cher|teacher|cikgu)\.?\s+/i;
@@ -157,10 +126,11 @@ $('race').onclick = async () => {
   let n = 0; const start = performance.now(); let now = start; while (now - start < 1000) { for (let i = 0; i < 20; i++) once(); n += 20; now = performance.now(); }
   $('each').textContent = `${((now - start) / n).toFixed(2)} ms`; $('speedText').textContent = `on your device: ${Math.round(n * 1000 / (now - start)).toLocaleString('en-SG')} messages of 5,000 characters a second`; b.disabled = false; b.textContent = 'Time it again';
 };
-$('copy').onclick = async () => { const b = $('copy'); try { await navigator.clipboard.writeText($('cmd').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('cmd')); b.textContent = 'Selected'; } setTimeout(() => { b.textContent = 'Copy'; }, 1800); };
+$('copy').onclick = () => copyText($('copy'), $('cmd').textContent);
 
 for (const d of document.querySelectorAll('[data-in]')) fill(d, marked(new Vault().swapAll([d.dataset.in])[0], TAG));
-chips($('cases'), CASES.map(c => c[0]), i => { $('msg').value = CASES[i][1]; inspect(); }); $('msg').oninput = inspect;
+$('msg').oninput = inspect;
+chips($('cases'), CASES.map(c => c[0]), i => { $('msg').value = CASES[i][1]; $('msg').dispatchEvent(new Event('input')); });
 chips($('plots'), PLOTS.map(p => p[0]), plot);
 list(); field();
 const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); leaks(); } }, { rootMargin: '200px' }); seen.observe($('leaks'));
