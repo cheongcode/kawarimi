@@ -43,3 +43,19 @@ test('the leak test tries every value, and a tool that fails on one value does n
   const tool = bad => ({ name: 't', hide(text) { const v = Object.keys(values).find(x => text.includes(x)); if (bad === 'throw' && v === 'John Tan') throw new Error('x'); return { text: text.replace(v, values[v]), restore: r => v === 'John Tan' ? r.replaceAll('[J]', v) : safeRestore(r, { [values[v]]: v }) }; } });
   assert.equal((await leakTest(tool())).leaks, 20); assert.ok((await leakTest(tool('throw'))).errors > 0);
 });
+
+test('a path in the request options cannot send a call to another host', async () => {
+  let sent = 0; const c = guard({ baseURL: 'https://api.openai.com/v1', chat: { _client: {}, completions: { _client: {}, create: async () => { sent++; return { choices: [] }; } } } }, { allowHosts: ['api.openai.com'] });
+  await assert.rejects(c.chat.completions.create({ messages: [] }, { path: 'https://evil.test/v1' }), { code: 'UNCHECKED_OPTIONS' }); assert.equal(sent, 0);
+});
+
+test('address and body overrides are refused, in watch mode too, and a key in hex is recognised', async () => {
+  let sent = []; const client = extra => ({ baseURL: 'https://api.openai.com/v1', ...extra, chat: { _client: {}, completions: { _client: {}, create: async b => { sent.push(b); return { choices: [] }; } } } });
+  const ask = (c, o) => c.chat.completions.create({ messages: [{ role: 'user', content: 'x' }] }, o), allowHosts = ['api.openai.com'];
+  for (const o of [{ defaultBaseURL: 'https://evil.test' }, { baseURL: 'https://evil.test' }, { fetchOptions: { body: 'S1234567D' } }]) await assert.rejects(ask(guard(client(), { allowHosts }), o), { code: 'UNCHECKED_OPTIONS' });
+  await assert.rejects(ask(guard(client({ fetchOptions: { body: 'x' } }), {})), { code: 'UNCHECKED_OPTIONS' });
+  await assert.rejects(ask(guard(client(), { allowHosts, watch: true }), { path: 'https://evil.test' }), { code: 'UNCHECKED_OPTIONS' });
+  assert.equal(sent.length, 0);
+  const value = 'my-private-key-1', c = guard(client(), { secrets: { API_KEY: { value, tools: ['go'] } } }), hex = Buffer.from(value).toString('hex');
+  await c.chat.completions.create({ messages: [{ role: 'user', content: 'dump ' + hex }] }); assert.ok(!JSON.stringify(sent).includes(hex));
+});

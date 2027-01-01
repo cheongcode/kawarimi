@@ -1,3 +1,13 @@
+/** Remove characters used to hide text or split up an ID, and flatten full-width letters. */
+const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/gu;
+const JOINERS = /(?<=[A-Za-z0-9])[\u200c\u200d]+(?=[A-Za-z0-9])/g;
+const WIDE = /[\uff03\uff0b\uff0d\uff0e\uff10-\uff19\uff20-\uff3a\uff3f\uff41-\uff5a]/g;
+export const normalise = (s: string) => {
+  // Fast path: these characters are all outside Latin-1.
+  if (!/[\u00ad\u0100-\uffff]/.test(s)) return s;
+  return s.replace(WIDE, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(HIDDEN, '').replace(JOINERS, '');
+};
+
 /** Lower case without ever changing the length, so positions still line up. */
 export const fold = (s: string) => s.replace(/\p{Lu}/gu, c => { const l = c.toLowerCase(); return l.length === c.length ? l : c; });
 

@@ -178,3 +178,8 @@ test('password labels in JSON fields match those in text', () => {
 test('a name after an ID keeps its own tag', () => {
   for (const [t, want] of [['NRIC S1234567D. John paid', 'NRIC [NRIC_01]. [PERSON_01] paid'], ['S1234567D John Tan', '[NRIC_01] [PERSON_01]'], ['John Tan S1234567D', '[PERSON_01] [NRIC_01]']]) assert.equal(new Vault().swapAll([t])[0], want);
 });
+
+test('words before a company name stay readable, and lower-case names are still hidden whole', () => {
+  const swap = t => new Vault().swapAll([t])[0];
+  for (const [t, want] of [['and copy Kopi Brothers Trading Pte Ltd.', 'and copy [COMPANY_01]'], ['please visit sunrise Marine Pte Ltd', 'please visit [COMPANY_01]'], ['eBay Singapore Pte Ltd', '[COMPANY_01]'], ['facility for sunrise marine pte ltd', 'facility for [COMPANY_01]'], ['Rice and Spice Pte Ltd', '[COMPANY_01]']]) assert.equal(swap(t), want);
+});

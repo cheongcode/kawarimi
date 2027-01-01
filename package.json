@@ -1,6 +1,6 @@
 {
   "name": "kawarimi",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Hide personal data and secrets from OpenAI and Anthropic calls, then restore them only where it is safe. Knows Singapore formats: NRIC, FIN, UEN. Zero dependencies.",
   "type": "module",
   "license": "MIT",
@@ -66,9 +66,9 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
-    "demo": "npm run build && esbuild demo/entry.mjs --bundle --minify --format=iife --global-name=kawarimi --outfile=demo/kawarimi.js",
+    "demo": "npm run build && esbuild demo/entry.mjs --bundle --minify --format=iife --global-name=kawarimi --outfile=demo/kawarimi.js && node demo/guides.mjs",
     "prepublishOnly": "npm test",
-    "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs"
+    "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs && node bench/messages.mjs"
   },
   "devDependencies": {
     "@ai-sdk/provider": "^4.0.43",

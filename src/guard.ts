@@ -1,3 +1,4 @@
+import { secretPolicy, type Secrets, type SecretUse } from './secrets.js';
 import { Vault, GuardError, StreamRestorer, ReplyParts, normalise, uniqueKeys, isJson, type VaultOptions } from './vault.js';
 import type { Kind } from './detect.js';
 
@@ -12,6 +13,8 @@ export interface LogEntry {
   watch?: true;
   /** Tools the model called, and whether real data was handed to each. */
   tools?: { name: string; restored: boolean }[];
+  /** Named placeholders used in tool arguments. */
+  secrets?: SecretUse[];
   ms?: number; reason?: string;
   /** Only with logBodies: the swapped text, exactly as the provider saw it. */
   body?: unknown;
@@ -21,6 +24,8 @@ export interface GuardOptions extends VaultOptions {
   watch?: boolean;
   /** Provider hosts you have approved, e.g. ["api.openai.com"]. Anything else is refused. */
   allowHosts?: string[];
+  /** Local credentials available through named placeholders. */
+  secrets?: Secrets;
   /** Tools that may receive real data. Use an object to allow only some arguments: { send_email: ["to"] }. */
   allowTools?: string[] | Record<string, true | string[]>;
   /** Called before and after each AI call. If it throws, the call is stopped. */
@@ -63,7 +68,7 @@ const isBigInt = (raw: string) => /^-?\d{7,}$/.test(raw) || (Number.isInteger(Nu
 
 export type Add = (s: string, kind: Kind | undefined, put: (s: string) => void) => void;
 /** Collects every string of a request, so they can all be swapped together. Call `swap` last. */
-export function collector(vault: Vault, allowFiles = false) {
+export function collector(vault: Vault, allowFiles = false, secrets?: Secrets) {
   const texts: string[] = [], kinds: (Kind | undefined)[] = [], set: ((s: string) => void)[] = [];
   const add = (s: string, kind: Kind | undefined, put: (s: string) => void) => { texts.push(s); kinds.push(kind); set.push(put); };
   const after: (() => void)[] = [];
@@ -132,6 +137,8 @@ export function collector(vault: Vault, allowFiles = false) {
 
   const walk = (v: any, key: string, data: boolean, put: (v: any) => void): any => {
     if (typeof v === 'string') {
+      const tag = secrets && /^{{([A-Z][A-Z0-9_]{1,63})}}$/.exec(v);
+      if (secrets && tag && Object.hasOwn(secrets, tag[1])) return v;
       const kind = data ? kindForKey(key) : undefined;
       const s = normalise(v).trim();
       // JSON inside a string: open it, so escapes like "\nS1234567D" cannot hide a value.
@@ -190,8 +197,8 @@ export function collector(vault: Vault, allowFiles = false) {
   return { add, walk, swap };
 }
 /** Copy a request, swap every string in it, and return the copy. The caller's object is untouched. */
-export function swapRequest(body: Any, vault: Vault, allowFiles = false): Any {
-  const { walk, swap } = collector(vault, allowFiles), copy = walk(body, '', false, () => {});
+export function swapRequest(body: Any, vault: Vault, allowFiles = false, secrets?: Secrets): Any {
+  const { walk, swap } = collector(vault, allowFiles, secrets), copy = walk(body, '', false, () => {});
   swap();
   return copy;
 }
@@ -209,22 +216,26 @@ export function descriptions(v: any, add: Add): any {
 
 export class Tools {
   used: { name: string; restored: boolean }[] = [];
-  constructor(private vault: Vault, private rule: GuardOptions['allowTools']) {}
+  secrets: SecretUse[] = [];
+  constructor(private vault: Vault, private rule: GuardOptions['allowTools'], private policy?: ReturnType<typeof secretPolicy>) {}
+  get audit() { return { tools: this.used, ...(this.secrets.length && { secrets: this.secrets }) }; }
   allowed(name: string): true | string[] | false {
     const r = this.rule; if (!r) return false;
     if (Array.isArray(r)) return r.includes(name);
     return Object.hasOwn(r, name) ? r[name] : false;
   }
-  args(name: string, input: any, record = true): any {
+  args(name: string, input: any, record = true, audit = this.secrets): any {
     const a = this.allowed(name);
     if (record) this.used.push({ name, restored: !!a });
-    if (!a) return input;
-    if (a === true || !input || typeof input !== 'object') return a === true ? this.vault.restoreDeep(input) : input;
-    return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, a.includes(k) ? this.vault.restoreDeep(v) : v]));
+    if (a === true) input = this.vault.restoreDeep(input);
+    else if (a && input && typeof input === 'object')
+      input = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, a.includes(k) ? this.vault.restoreDeep(v) : v]));
+    return this.policy ? this.policy.fill(name, input, audit) : input;
   }
-  json(name: string, s: string, record = true): string {
+  json(name: string, s: string, record = true, audit = this.secrets): string {
     let v; try { v = JSON.parse(s); } catch { if (record) this.used.push({ name, restored: false }); return s; }
-    const r = this.args(name, v, record); return this.allowed(name) ? JSON.stringify(r) : s;
+    const start = audit.length, r = this.args(name, v, record, audit);
+    return this.allowed(name) || audit.slice(start).some(x => x.filled) ? JSON.stringify(r) : s;
   }
 }
 
@@ -364,16 +375,19 @@ function wrapStream(api: string, r: any, vault: Vault, tools: Tools, tick: () =>
   return { controller: r?.controller, [Symbol.asyncIterator]: iter };
 }
 
-function addHint(api: string, b: Any): void {
-  if (api === 'chat.completions') b.messages = [{ role: 'system', content: HINT }, ...(b.messages ?? [])];
-  else if (api === 'messages') b.system = Array.isArray(b.system) ? [...b.system, { type: 'text', text: HINT }] : b.system ? `${b.system}\n\n${HINT}` : HINT;
-  else b.instructions = b.instructions ? `${b.instructions}\n\n${HINT}` : HINT;
+function addHint(api: string, b: Any, hint: string): void {
+  if (api === 'chat.completions') b.messages = [{ role: 'system', content: hint }, ...(b.messages ?? [])];
+  else if (api === 'messages') b.system = Array.isArray(b.system) ? [...b.system, { type: 'text', text: hint }] : b.system ? `${b.system}\n\n${hint}` : hint;
+  else b.instructions = b.instructions ? `${b.instructions}\n\n${hint}` : hint;
 }
 
 /** The log, kill switch and approved-provider checks that every kind of client shares. */
 export function gate(opts: GuardOptions) {
+  const policy = secretPolicy(opts.secrets);
+  const message = policy.scrub([HINT, policy.hint].filter(Boolean).join(' '));
+  const hint = (vault: Vault) => opts.hint !== false && (vault.size || policy.active) ? message : '';
   const write = (e: Omit<LogEntry, 'time'>) => {
-    try { opts.log?.({ time: new Date().toISOString(), ...e }); }
+    try { opts.log?.(policy.scrub({ time: new Date().toISOString(), ...e })); }
     catch (cause) { throw new GuardError(`log failed, so the call was stopped: ${(cause as Error)?.message}`, 'LOG_FAILED'); }
   };
   const check = (api: string, model: string | undefined, h: string) => {
@@ -384,17 +398,21 @@ export function gate(opts: GuardOptions) {
     if (opts.allowHosts && !opts.allowHosts.includes(h)) block(`"${h || 'unknown host'}" is not an approved AI provider`, 'HOST_NOT_ALLOWED');
     return { base, block, tick };
   };
-  return { write, check };
+  return { write, check, policy, hint };
 }
 
 /** Wrap an OpenAI or Anthropic client. Use the result exactly like the original. */
 export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
   const hostOf = (c: any) => { try { return new URL(c.baseURL).host; } catch { return ''; } };
-  const { write, check } = gate(opts);
+  const { write, check, policy, hint } = gate(opts);
+  /** The SDKs let these take the place of what was checked. */
+  const moved = (o: any) => o?.path || o?.defaultBaseURL || o?.baseURL;
+  const replaced = (o: any) => moved(o) || o?.body || o?.query || o?.fetchOptions?.body || (client as Any).fetchOptions?.body;
   const run = (api: string, call: (b: Any, o: any) => any, body: Any, ropts: any) => {
     if (opts.watch) {
       try {
-        const { base } = check(api, body?.model, hostOf(client));
+        const { base, block } = check(api, body?.model, hostOf(client));
+        if (opts.allowHosts && moved(ropts)) block('request options cannot change the address', 'UNCHECKED_OPTIONS');
         const vault = new Vault(opts);
         let found: Partial<LogEntry>;
         try { swapRequest(body, vault); found = { hidden: vault.counts(), why: vault.reasons() }; }
@@ -412,16 +430,17 @@ export function guard<T extends object>(client: T, opts: GuardOptions = {}): T {
       const vault = new Vault(opts);
       let handedOff = false;
       try {
-        if (ropts?.body || ropts?.query) block('request options cannot carry a body or query', 'UNCHECKED_OPTIONS');
+        if (replaced(ropts)) block('request options cannot replace the body, query or address', 'UNCHECKED_OPTIONS');
         if (body?.previous_response_id || body?.conversation) block('server-side conversations are not supported: send the full history instead', 'SERVER_STATE');
         if (body?.stream && api === 'responses') block('streaming the Responses API is not supported yet', 'UNSUPPORTED');
         let safe: Any;
-        try { safe = swapRequest(body, vault, opts.allowFiles); }
+        try { safe = swapRequest(policy.scrub(body), vault, opts.allowFiles, opts.secrets); }
         catch (e) { if (e instanceof GuardError) write({ ...base, event: 'blocked', reason: e.code }); throw e; }
-        if (opts.hint !== false && vault.size) addHint(api, safe);
+        const message = hint(vault);
+        if (message) addHint(api, safe, message);
         write({ ...base, event: 'request', hidden: vault.counts(), why: vault.reasons(), ...(opts.logBodies && { body: structuredClone(safe) }) });
-        const tools = new Tools(vault, opts.allowTools);
-        const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, tools: tools.used, ...(opts.logBodies && body !== undefined && { body }) });
+        const tools = new Tools(vault, opts.allowTools, policy);
+        const done = (body?: unknown) => write({ ...base, event: 'response', ms: Date.now() - at, ...tools.audit, ...(opts.logBodies && body !== undefined && { body }) });
         let r, wr;
         try {
           const raw = call(safe, ropts);

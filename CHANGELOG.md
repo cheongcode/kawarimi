@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+Includes everything listed under 0.4.0, which was not published to npm.
+
+Added
+- `secrets`: let an AI use an API key it never sees. It writes `{{NAME}}`, and the real key goes in only for the tool, argument and address you approved.
+- Names typed in lower case or ALL CAPS, without a surname or a title, including Chinese, Malay, Indian and other Asian names and names in Chinese characters.
+- ICs with a missing or wrong last letter or typed with spaces, passport numbers, PINs, one-time codes, login tokens, printed bank account numbers and informal addresses.
+- Personal data and secrets inside base64, hex and link-encoded text are found and hidden, including `Basic` login headers.
+
+Changed
+- A typical 5,000 character message takes about 0.4 ms, up from 0.2 ms in 0.3.1, because far more is checked.
+
+Fixed
+- A word in front of a company name, as in "copy Kopi Brothers Pte Ltd", was hidden with it.
+- Request options could replace the checked address or body (`path`, `defaultBaseURL`, `fetchOptions.body`). They are now refused.
+
 ## 0.4.0
 
 Added

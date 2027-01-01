@@ -4,7 +4,7 @@ export interface Hidden { text: string; restore(reply: string): string | Promise
 /** Any tool that hides values and puts them back. */
 export interface LeakTool { name: string; hide(text: string): Hidden | Promise<Hidden> }
 export type Result = 'safe' | 'leak' | 'restored' | 'lost' | 'not hidden' | 'error';
-export interface LeakCase { id: string; title: string; hostile: boolean; result: Result }
+export interface LeakCase { id: string; title: string; hostile: boolean; result: Result; /** The reply that was tried, with TAG where the tag goes. */ reply: string }
 export interface LeakReport {
   tool: string; leaks: number; safe: number; notHidden: number; errors: number;
   normalRestored: number; normalTotal: number; cases: LeakCase[];
@@ -74,7 +74,7 @@ export async function leakTest(tool: LeakTool): Promise<LeakReport> {
   };
   const cases: LeakCase[] = [];
   for (const [list, hostile] of [[HOSTILE, true], [NORMAL, false]] as const)
-    for (const [id, title, reply] of list) cases.push({ id, title, hostile, result: await run(reply, hostile) });
+    for (const [id, title, reply] of list) cases.push({ id, title, hostile, result: await run(reply, hostile), reply: reply('TAG') });
   const count = (r: Result) => cases.filter(c => c.result === r).length;
   return { tool: tool.name, leaks: count('leak'), safe: count('safe'), notHidden: count('not hidden'), errors: count('error'), normalRestored: count('restored'), normalTotal: NORMAL.length, cases };
 }

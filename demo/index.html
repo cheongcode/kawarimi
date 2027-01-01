@@ -3,190 +3,153 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kawarimi: keep customer data out of AI calls</title>
-<meta name="description" content="Live demo of kawarimi, an npm package that hides personal data and secrets from OpenAI and Anthropic calls, then restores them only where it is safe. Knows Singapore formats.">
-<meta property="og:title" content="kawarimi: keep customer data out of AI calls">
-<meta property="og:description" content="Type a message and see exactly what the AI would receive. Runs in your browser.">
-<link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<title>kawarimi: hide personal data from OpenAI and Claude calls</title>
+<meta name="description" content="Free npm package that swaps names, NRICs, emails and keys for decoys before an AI call, then puts them back safely. Try it live, no sign-up.">
+<link rel="canonical" href="https://kawarimi.vercel.app/">
+<meta name="author" content="Brandon Cheong">
+<meta name="theme-color" content="#0c0c0d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="kawarimi">
+<meta property="og:url" content="https://kawarimi.vercel.app/">
+<meta property="og:title" content="Give the AI a decoy, not your customer">
+<meta property="og:description" content="Swap personal data for decoys before an AI call, then put it back safely. Free for Node.js.">
+<meta property="og:image" content="https://kawarimi.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Japanese characters for kawarimi no jutsu, built from rows of customer records that turn into tags">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/zen-kaku-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/kanji.svg" as="image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"kawarimi","description":"npm package that hides personal data and secrets from OpenAI, Anthropic and Vercel AI SDK calls, then restores them only where it is safe.","applicationCategory":"DeveloperApplication","operatingSystem":"Node.js 20 or later","url":"https://kawarimi.vercel.app/","downloadUrl":"https://www.npmjs.com/package/kawarimi","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Brandon Cheong","url":"https://www.brandoncheong.com"}},{"@type":"SoftwareSourceCode","name":"kawarimi","codeRepository":"https://github.com/cheongcode/kawarimi","programmingLanguage":"TypeScript","license":"https://opensource.org/license/mit"}]}</script>
 </head>
 <body>
-<header class="bar wrap">
-  <a class="mark" href="#top">kawarimi</a>
-  <nav aria-label="Page"><a href="#list">Lists</a><a href="#attack">Leak test</a><a href="#mas">MAS</a><a class="solid" href="#install">Install</a></nav>
+<header class="top" id="top">
+  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="#try">Inspector</a><a href="#keys">API keys</a><a href="#leaks">Leak test</a><a href="#guides">Guides</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+  <canvas id="field" role="img" aria-label="Kawarimi no jutsu, written in Japanese. The characters are made of customer records that turn into decoy tags as a line passes."></canvas>
+  <div class="wrap intro">
+    <h1>The AI gets a decoy. Your customer stays home.</h1>
+    <div><p><i>Kawarimi no jutsu</i> is the ninja trick of leaving something else in your place. This npm package does it to every OpenAI, Claude and Vercel AI SDK call: names, NRICs and keys go out as tags, and the real values return in the reply.</p>
+    <div class="get"><code id="cmd">npm install kawarimi</code><button id="copy">Copy</button></div></div>
+  </div>
 </header>
-<main id="top">
-<section class="wrap hero">
-  <div class="intro"><div>
-  <h1>Give the AI a decoy, not your customer</h1>
-  <p class="lead">Kawarimi no jutsu is the ninja trick of leaving a decoy in your place. This package does it with personal data: the AI gets the decoy, and the real details return in the reply. Edit the message and watch.</p>
-  <div class="get"><code id="cmd">npm install kawarimi</code><button class="solid" id="copy">Copy</button></div>
+<main>
+<section id="try"><div class="wrap">
+  <div class="title"><h2>Look at the request that leaves your server</h2><p>This is the real package wrapped around a pretend OpenAI client, running in your browser. Nothing you type is sent.</p></div>
+  <div class="chips" id="cases" role="group" aria-label="Examples"></div>
+  <div class="wire">
+    <div><label for="msg">You write</label><textarea id="msg" rows="5" spellcheck="false"></textarea></div>
+    <div><h3>OpenAI receives</h3><pre id="sent"></pre><p class="note">Plus a short system message that explains what the tags are.</p></div>
+    <div><h3>Your app shows</h3><p id="back"></p></div>
   </div>
-    <button class="stage" id="stage" aria-pressed="false" aria-label="Swap the customer for a decoy">
-      <svg viewBox="0 0 420 360" aria-hidden="true">
-        <ellipse class="ground" cx="210" cy="322" rx="150" ry="14"/>
-        <g class="person">
-          <path class="scarf" d="M232 158c40-8 66 6 96-10-8 22-34 34-60 32 18 8 34 8 50 4-18 18-58 20-88-2z"/>
-          <path class="cloth" d="M150 318c0-70 10-126 60-136 50 10 60 66 60 136z"/>
-          <path class="fold" d="M182 190l36 52 22-54M176 262h68"/>
-          <circle class="cloth" cx="210" cy="122" r="56"/>
-          <rect class="skin" x="164" y="106" width="92" height="30" rx="15"/>
-          <circle class="eye" cx="191" cy="121" r="6"/><circle class="eye" cx="229" cy="121" r="6"/>
-          <g class="label"><rect x="140" y="272" width="140" height="34" rx="5"/><text x="210" y="295">S1234567D</text></g>
-        </g>
-        <g class="log">
-          <path class="bark" d="M160 118h100v186c0 12-22 20-50 20s-50-8-50-20z"/>
-          <path class="bark" d="M258 196l42-26 12 18-54 42z"/><ellipse class="cut" cx="306" cy="179" rx="7" ry="12" transform="rotate(-32 306 179)"/>
-          <ellipse class="cut" cx="210" cy="118" rx="50" ry="19"/>
-          <path class="ring" d="M176 118a34 12 0 1 0 68 0a34 12 0 1 0-68 0M193 118a17 6 0 1 0 34 0a17 6 0 1 0-34 0"/>
-          <path class="grain" d="M178 152v62M240 148v36M196 226v28M228 236v20"/>
-          <g class="label tagged"><rect x="140" y="272" width="140" height="34" rx="5"/><text x="210" y="295">[NRIC_01]</text></g>
-        </g>
-        <g class="smoke"><circle cx="150" cy="200" r="46"/><circle cx="206" cy="150" r="58"/><circle cx="268" cy="190" r="50"/><circle cx="178" cy="262" r="54"/><circle cx="248" cy="264" r="48"/><circle cx="124" cy="288" r="28"/><circle cx="302" cy="282" r="30"/></g>
-      </svg>
-      <span id="stageText">This is what you send. Tap to swap.</span>
-    </button>
-  </div>
-  <div class="group cases" id="cases" role="group" aria-label="Example messages"></div>
-  <div class="lanes">
-    <div class="lane">
-      <label for="msg">You send</label>
-      <textarea id="msg" rows="7" spellcheck="false">Clients Charlie Goh, Allie Tan and Muthu s/o Raman are late. Allie's NRIC is S1234567D, call her at 9123 4567 or allie@example.com. Her firm is Kopi Brothers Trading Pte Ltd.</textarea>
-    </div>
-    <div class="lane ai">
-      <h2>The AI receives</h2>
-      <pre id="saw"></pre>
-    </div>
-    <div class="lane">
-      <h2>You get back</h2>
-      <pre id="back" aria-live="polite"></pre>
-    </div>
-  </div>
-  <div class="controls">
-    <div class="group" id="asks" role="group" aria-label="What the AI should do">
-      <button data-a="echo" aria-pressed="true">Repeat it</button><button data-a="sort" aria-pressed="false">Sort the names</button><button data-a="mail" aria-pressed="false">Draft a reminder</button>
-    </div>
-    <p id="count"></p>
-  </div>
-  <p class="note">The details are made up and the AI reply is simulated. The swapping is the real package, running in your browser. On kawarimi.vercel.app, the page's security policy blocks it from sending your text anywhere.</p>
-</section>
+  <div class="scroll" tabindex="0" role="region" aria-label="What was found"><table class="found"><thead><tr><th>Value</th><th>Sent as</th><th>Why</th></tr></thead><tbody id="found"></tbody></table></div>
+  <p class="note" id="none">Nothing was found here. If something should have been, add it to <code>terms</code>, and please <a href="https://github.com/cheongcode/kawarimi/issues">report it</a>.</p>
+</div></section>
 
-<section class="wrap" id="why">
-  <h2>Every swap comes with a reason</h2>
-  <p>Ignore a value to let it through, or add names you already know.</p>
-  <ul class="finds" id="finds"></ul>
-  <div class="known"><label for="names">Known names, separated by commas</label><input id="names" placeholder="Bravo, Delta" autocomplete="off"></div>
-  <div class="group" id="skipped"></div>
-</section>
-
-<section class="wrap" id="list">
-  <h2>Not sure it will catch everything? Hide the whole list</h2>
-  <p>Detection can miss an unusual name. <code>hideCsv</code> does not guess: every cell becomes a decoy unless you choose to keep that column. Give the safe copy to the AI, then restore its answer.</p>
-  <div class="pair flat">
-    <div><label for="csv">Your CSV</label><textarea id="csv" rows="7" spellcheck="false">name,nric,phone,amount,status
-Zorg Blat,S1234567D,9123 4567,500,late
-Allie Tan,T1234567J,8765 4321,1250,paid
-Xin Q,F1234567N,6222 1111,80,late</textarea></div>
-    <div><h3>Safe to hand over</h3><pre id="csvSafe"></pre></div>
+<section id="keys" class="ink"><div class="wrap">
+  <div class="title"><h2>Let the AI use an API key it never sees</h2><p>The model writes <code>{{STRIPE_KEY}}</code>. The real key goes in only when the tool, the argument and the address are ones you approved. Try to trick it:</p></div>
+  <div class="chips" id="plots" role="group" aria-label="What the model asks for"></div>
+  <div class="wire two">
+    <div><h3>The model asks for</h3><pre id="asked"></pre></div>
+    <div><h3>Your function receives</h3><pre id="given"></pre></div>
   </div>
-  <fieldset class="group" id="cols"><legend>Columns the AI may read</legend></fieldset>
-  <div class="proof" aria-live="polite"><h3 id="proofHead"></h3><p id="csvCount"></p></div>
-  <p class="note">This proof does not use detection. It compares the safe copy with your original, cell by cell, then restores it and checks that nothing changed. Values shorter than 4 characters are not searched for.</p>
-</section>
+  <p class="verdict" id="verdict" aria-live="polite"></p>
+  <pre class="code"><code>const ai = guard(new OpenAI(), {
+  secrets: {
+    STRIPE_KEY: {
+      value: process.env.STRIPE_KEY,
+      tools: { call_api: ['headers'] },   // only this tool, only this argument
+      hosts: ['api.stripe.com'],          // only this address
+    },
+  },
+});</code></pre>
+</div></section>
 
-<section class="tint" id="speed"><div class="wrap">
-  <h2>Too fast to notice</h2>
-  <p>This runs the swap and the restore on a 5,000 character message, over and over, for one second on your device.</p>
-  <button class="solid" id="race">Run the speed test</button>
-  <dl class="stats" aria-live="polite">
-    <div><dt>One message, there and back</dt><dd id="each">Not run yet</dd></div>
-    <div><dt>Messages checked in the second</dt><dd id="runs">Not run yet</dd></div>
-    <div><dt>Share of a 1 second AI reply</dt><dd id="share">Not run yet</dd></div>
+<section id="uses"><div class="wrap">
+  <div class="title"><h2>Where it earns its place</h2><p>Made-up messages, real output. The red tags are what the AI reads instead.</p></div>
+  <dl class="uses">
+    <div><dt>Banks and insurers</dt><dd data-in="Loan LN-2049183 for Tan Mei Ling is 60 days late. She owes $4,200."></dd></div>
+    <div><dt>Clinics</dt><dd data-in="Patient name: Priya Nair, NRIC S1234567D. Blood pressure 150/95, review in 2 weeks."></dd></div>
+    <div><dt>Hiring teams</dt><dd data-in="Muhammad Farid bin Osman, farid@example.com, led a team of 12 and cut costs by 18%."></dd></div>
+    <div><dt>Support desks</dt><dd data-in="my password is Kopi-O-88! and card 4111 1111 1111 1111 was charged twice"></dd></div>
+    <div><dt>Group chats</dt><dd data-in="ask siew ling and ng jia hao to come, ic s9989352, hp 9123 4567"></dd></div>
+    <div><dt>Crash logs</dt><dd data-in="Timeout at postgres://app:Xk29fmQ7@10.0.0.5/main. Sent Authorization: Basic YWRtaW46S29waS1PLTg4IQ=="></dd></div>
   </dl>
-  <p class="note">It uses rules instead of a second AI model, so there is no extra network call and nothing to download at run time.</p>
 </div></section>
 
-<section class="wrap" id="attack">
-  <h2>Putting data back is the risky part</h2>
-  <p>A web page can trick an AI into hiding your customer's details in a link. If your app fills in the real value, the attacker receives it. Pick a trick:</p>
-  <div class="group" id="tricks" role="group" aria-label="Attack"></div>
-  <div class="pair">
-    <div><h3>Simple find and replace</h3><pre id="naive"></pre><p class="verdict" id="naiveV"></p></div>
-    <div><h3>kawarimi</h3><pre id="safe"></pre><p class="verdict" id="safeV"></p></div>
+<section id="leaks"><div class="wrap">
+  <div class="title"><h2>20 ways to steal a value on its way back</h2><p>A hostile web page tells the AI to put your tag in a link. A plain find and replace fills it in, and the attacker reads it. Both columns are run live.</p></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Leak test results"><table class="leaks"><thead><tr><th>Trick</th><th>What the reply contains</th><th>Find and replace</th><th>kawarimi</th></tr></thead><tbody id="leakRows"></tbody></table></div>
+  <p class="verdict" id="leakSum" aria-live="polite"></p>
+  <p class="note">Test your own tool or app: <code>npx kawarimi leak-test my-tool.mjs</code></p>
+</div></section>
+
+<section id="lists"><div class="wrap">
+  <div class="title"><h2>Do not trust detection? Hide the whole list</h2><p><code>hideCsv</code> does not guess. Every cell is replaced unless you open its column. Press a column name.</p></div>
+  <div class="split"><div class="scroll" tabindex="0" role="region" aria-label="Customer list"><table class="list" id="list"></table></div>
+  <div><h3>list.check(csv)</h3><pre id="proof"></pre><p class="note">The check compares the two copies cell by cell. It never uses detection, so it cannot repeat detection's mistakes.</p></div></div>
+</div></section>
+
+<section class="red" id="speed"><div class="wrap numbers">
+  <div><b id="each">0.4 ms</b><span id="speedText">for a 5,000 character message, there and back</span><button id="race">Time it here</button></div>
+  <div><b>0</b><span>other packages, servers or accounts needed</span></div>
+  <div><b>20 of 20</b><span>planted links blocked by the leak test</span></div>
+  <div><b>75%</b><span>of details fully hidden in messy chat it had never seen. Use <code>terms</code> or <code>hideCsv</code> for the rest</span></div>
+</div></section>
+
+<section id="code"><div class="wrap">
+  <div class="title"><h2>Shift left: fix the leak while it is a code change</h2><p>Wrap the client when you write it, and let the build fail if something gets through.</p></div>
+  <div class="codes">
+    <figure><figcaption>OpenAI or Anthropic</figcaption><pre><code>import { guard } from 'kawarimi';
+
+const ai = guard(new OpenAI(), {
+  allowHosts: ['api.openai.com'],
+  allowTools: { send_email: ['to'] },
+});</code></pre></figure>
+    <figure><figcaption>Vercel AI SDK</figcaption><pre><code>import { kawarimiMiddleware }
+  from 'kawarimi/ai-sdk';
+
+const model = wrapLanguageModel({
+  model: yourModel,
+  middleware: kawarimiMiddleware(),
+});</code></pre></figure>
+    <figure><figcaption>GitHub Actions</figcaption><pre><code># fails the build on a leak
+- run: npx kawarimi leak-test
+
+# or test your own app
+- run: npx kawarimi leak-test app.mjs</code></pre></figure>
   </div>
-  <h3 class="gap">Run the full leak test</h3>
-  <p>The same test ships with the package. It checks hostile replies, and also normal ones, so a tool that never restores anything cannot look perfect.</p>
-  <button class="solid" id="leak">Run it here</button>
-  <div class="scroll" tabindex="0" role="region" aria-label="Leak test results"><table id="leakTable" hidden><thead><tr><th>Case</th><th>Simple find and replace</th><th>kawarimi</th></tr></thead><tbody></tbody></table></div>
-  <p id="leakSum" aria-live="polite"></p>
-  <p>Test your own tool or app: <code>npx kawarimi leak-test my-tool.mjs</code></p>
-</section>
-
-<section class="wrap" id="code">
-  <h2>Wrap the client you already have</h2>
-  <pre class="code"><code>import OpenAI from 'openai';
-<ins>import { guard } from 'kawarimi';</ins>
-
-<ins>const ai = guard(new OpenAI(), {
-  allowHosts: ['api.openai.com'],       // refuse any other provider
-  allowTools: { send_email: ['to'] },   // only this argument gets real data
-});</ins>
-
-await ai.chat.completions.create({ model, messages });   // unchanged</code></pre>
-  <p>Streaming, tool calls and <code>new Anthropic()</code> work the same way. On the Vercel AI SDK, use <code>kawarimiMiddleware()</code> from <code>kawarimi/ai-sdk</code>. Already use another redaction tool? Pass its tags to <code>safeRestore()</code>. Files and methods it cannot check are blocked by default.</p>
-</section>
-
-<section class="wrap" id="left">
-  <h2>Shift left: fix the leak before there is a breach</h2>
-  <p>Shift left means catching a security problem while the code is being written, when a fix is a small change and no customer is affected.</p>
-  <ol class="steps">
-    <li><h3>Write</h3><p>Wrap the AI client once. Files and methods it cannot check are blocked by default.</p><code>guard(new OpenAI())</code></li>
-    <li><h3>Test</h3><p>Run the leak test on every pull request. A leak fails the build.</p><code>npx kawarimi leak-test</code></li>
-    <li><h3>Rehearse</h3><p>Use watch mode on test data to see what would be hidden. It changes nothing.</p><code>{ watch: true }</code></li>
-    <li><h3>Run</h3><p>Record each call and keep a switch that blocks new ones.</p><code>{ log, killSwitch }</code></li>
-  </ol>
-</section>
-
-<section class="tint" id="mas"><div class="wrap">
-  <h2>Where it helps with MAS guidelines</h2>
-  <p>kawarimi is one technical control. It does not make a firm compliant, and MAS has not reviewed or endorsed it. The right-hand column is the work that stays with you.</p>
-  <h3>Three places a bank or insurer could use it</h3>
-  <ul class="uses">
-    <li><b>Chasing late payments</b>Staff ask an AI to sort accounts and draft reminders. Hide the list first, keep only the amount and status columns, then restore the drafts.<span>TRM 11.1.1</span></li>
-    <li><b>Summarising complaints</b>Emails arrive full of names, policy numbers and sometimes passwords. Each call is swapped, and detected passwords never come back.<span>TRM 6.4.4, 11.1.1</span></li>
-    <li><b>An agent that reads the web</b>A hostile page tells the agent to send data out. Only the tool arguments you approve get real values, and links keep the decoy.<span>AI 5.16, 5.22</span></li>
-  </ul>
-  <h3>Technology Risk Management Guidelines, January 2021</h3>
-  <div class="scroll" tabindex="0" role="region" aria-label="Technology Risk Management mapping"><table>
-    <thead><tr><th>Paragraph</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
-    <tbody>
-      <tr><td><b>11.1.1</b> Data loss prevention</td><td>Swaps data it detects before the call leaves. With <code>allowHosts</code> set, refuses any provider not on your list.</td><td>Set the policy, and test detection on your own data</td></tr>
-      <tr><td><b>6.4.4</b> Protecting API keys</td><td>Hides keys and passwords it detects, and never restores them.</td><td>Store, rotate and expire keys</td></tr>
-      <tr><td><b>12.2.2</b> System logs</td><td>With <code>log</code> set, records each call as counts, not customer values. <code>fileLog</code> also makes edited lines detectable.</td><td>Control access, retain and review the logs</td></tr>
-      <tr><td><b>6.1.3</b> Open-source code</td><td>No runtime dependencies, MIT licence, readable code.</td><td>Review and test it before use</td></tr>
-    </tbody></table></div>
-  <h3>Guidelines on AI Risk Management, in effect from 7 October 2027</h3>
-  <div class="scroll" tabindex="0" role="region" aria-label="AI Risk Management mapping"><table>
-    <thead><tr><th>Paragraph</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
-    <tbody>
-      <tr><td><b>5.3</b> Contingency and kill switches</td><td><code>KillSwitch</code> blocks new calls from every client you connect it to. A request already sent may still finish at the provider.</td><td>Write the plan and rehearse it</td></tr>
-      <tr><td><b>5.16</b> Security and data loss prevention</td><td>Checks each request before it is sent.</td><td>Secure the rest of the system</td></tr>
-      <tr><td><b>5.22</b> Least privilege</td><td><code>allowTools</code> limits which tool arguments get real data.</td><td>Decide what each agent may do</td></tr>
-      <tr><td><b>5.23</b> Ongoing monitoring</td><td>With <code>log</code> set, reports how many values were hidden in each call, and which rules matched.</td><td>Set alerts and review them</td></tr>
-    </tbody></table></div>
-  <p class="note">Read the originals: <a href="https://www.mas.gov.sg/regulation/guidelines/technology-risk-management-guidelines">Technology Risk Management</a> and <a href="https://www.mas.gov.sg/regulation/guidelines/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions">AI Risk Management</a>.</p>
 </div></section>
 
-<section class="wrap" id="install">
-  <h2>Try it in your project</h2>
-  <div class="get"><code>npm install kawarimi</code></div>
-  <p class="links"><a href="https://www.npmjs.com/package/kawarimi">View on npm</a><a href="https://github.com/cheongcode/kawarimi">Source on GitHub</a><a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.4.0.tgz">Download 0.4.0 (.tgz)</a></p>
-  <p>Start with <code>watch: true</code>. It reports what would be swapped and changes nothing, so real data still goes to the AI while you check the results.</p>
-  <p><strong>Know the limits.</strong> Detection is best effort and misses things, names most of all. Swapped data can be swapped back, so it may still count as customer data. Do not rely on kawarimi as your only control.</p>
+<section id="mas"><div class="wrap">
+    <div class="title"><h2>For teams under MAS</h2><p>kawarimi is one technical control. It does not make a firm compliant, and MAS has not reviewed or endorsed it.</p></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="MAS guidelines"><table class="mas">
+      <thead><tr><th>Guideline</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
+      <tbody>
+        <tr><th>TRM 11.1.1<span>Data loss prevention</span></th><td>Swaps data it detects before the call. With <code>allowHosts</code> set, refuses other providers.</td><td>Set the policy and test on your own data</td></tr>
+        <tr><th>TRM 6.4.4<span>Protecting API keys</span></th><td>Hides keys and passwords it detects, and never restores them.</td><td>Store, rotate and expire keys</td></tr>
+        <tr><th>TRM 12.2.2<span>System logs</span></th><td>With <code>log</code> set, records counts, not values. <code>fileLog</code> makes edited lines detectable.</td><td>Control access, retain and review</td></tr>
+        <tr><th>AI 5.3<span>Kill switches</span></th><td><code>KillSwitch</code> blocks new calls. A request already sent may still finish.</td><td>Write the plan and rehearse it</td></tr>
+        <tr><th>AI 5.22<span>Least privilege</span></th><td><code>allowTools</code> limits which tool arguments get real data.</td><td>Decide what each agent may do</td></tr>
+      </tbody></table></div>
+    <p class="small">TRM: <a href="https://www.mas.gov.sg/regulation/guidelines/technology-risk-management-guidelines">Technology Risk Management Guidelines</a>, January 2021. AI: <a href="https://www.mas.gov.sg/regulation/guidelines/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions">Guidelines on AI Risk Management</a>, in effect from 7 October 2027.</p>
+  </div>
 </section>
+
+<section id="guides"><div class="wrap ask">
+  <div><h2>Questions</h2>
+    <details open><summary>Does it catch everything?</summary><p>No. On messy messages it had never seen, it fully hid 75% of the details. Unusual names and lower-case company names are the weakest part. Give it the names you know with <code>terms</code>, use <code>hideCsv</code> for lists, and do not make it your only control.</p></details>
+    <details><summary>Where does my data go?</summary><p>Nowhere new. Swapping happens inside your own app, in memory, for one call.</p></details>
+    <details><summary>Is swapped data still personal data?</summary><p>It can be swapped back, so it may still count as customer data under the PDPA or banking secrecy. Ask a lawyer.</p></details>
+    <details><summary>What is not covered?</summary><p>Images, PDFs and streaming on the OpenAI Responses API. They are blocked by default, so nothing goes through unchecked.</p></details></div>
+  <div><h2>Guides</h2><ul class="guides">
+    <li><a href="/guides/hide-personal-data-from-openai">How to hide personal data from OpenAI and Claude in Node.js</a></li>
+    <li><a href="/guides/vercel-ai-sdk-pii">Redact personal data with the Vercel AI SDK</a></li>
+    <li><a href="/guides/ai-image-link-data-leak">How an image link in an AI reply can leak your data</a></li></ul></div>
+</div></section>
 </main>
-<footer class="wrap">Built by Brandon Cheong in Singapore. MIT licence.</footer>
-<script src="kawarimi.js"></script>
-<script src="app.js"></script>
+<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.5.0.tgz">Download 0.5.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
+<script src="/kawarimi.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

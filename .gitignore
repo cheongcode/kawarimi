@@ -1,6 +1,8 @@
 node_modules/
 dist/
 demo/kawarimi.js
+demo/guides/
+demo/sitemap.xml
 *.tgz
 *.jsonl
 .vercel
