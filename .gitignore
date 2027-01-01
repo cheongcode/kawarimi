@@ -1,6 +1,6 @@
 node_modules/
 dist/
-demo/merguard.js
+demo/kawarimi.js
 *.tgz
 *.jsonl
 .vercel

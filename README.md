@@ -1,8 +1,10 @@
-# merguard
+# kawarimi
+
+> **Kawarimi no jutsu**: the ninja trick of leaving a decoy in your place. Here, the AI gets the decoy and your customer's data stays with you.
 
 Hides personal data and secrets from your OpenAI and Anthropic calls, then puts them back only where it is safe. One wrapper around the client you already use. TypeScript, zero dependencies.
 
-**[Try the live demo](https://merguard.vercel.app)**. It runs in your browser and sends nothing anywhere.
+**[Try the live demo](https://kawarimi.vercel.app)**. It runs in your browser and sends nothing anywhere.
 
 It knows Singapore formats: NRIC, FIN, UEN, local phone numbers, bank accounts, addresses and names.
 
@@ -15,21 +17,21 @@ You get back   John Tan, S1234567D, owes $500
 > Experimental. Detection is best effort and will miss things. Do not rely on it as your only control.
 
 ```
-npm install merguard
+npm install kawarimi
 ```
 
 ## Is it for you?
 
 **Yes**, if a Node.js app sends customer messages or records to OpenAI or Claude, above all with Singapore data, or if an AI agent reads web pages or emails that could carry a prompt injection.
 
-**No**, if you need strong name detection in many languages. merguard uses rules, not a model, so a tool with a trained model will find more names. For cleaning logs only, a log redaction library is a better fit.
+**No**, if you need strong name detection in many languages. kawarimi uses rules, not a model, so a tool with a trained model will find more names. For cleaning logs only, a log redaction library is a better fit.
 
 ## Use it
 
 ```ts
 import OpenAI from 'openai';
-import { guard, KillSwitch } from 'merguard';
-import { fileLog } from 'merguard/node';
+import { guard, KillSwitch } from 'kawarimi';
+import { fileLog } from 'kawarimi/node';
 
 const killSwitch = new KillSwitch();
 
@@ -63,7 +65,7 @@ const ai = guard(new OpenAI(), { watch: true, log: e => console.log(e.hidden, e.
 ## Fix a wrong swap
 
 ```ts
-import { explain } from 'merguard';
+import { explain } from 'kawarimi';
 
 explain('Call John Tan at 9123 4567');
 // value "John Tan", kind "PERSON", why "known name" ...

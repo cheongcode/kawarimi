@@ -1,4 +1,4 @@
-const $ = id => document.getElementById(id), { Vault } = merguard, TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
+const $ = id => document.getElementById(id), { Vault } = kawarimi, TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
 const ignore = new Set();
 let ask = 'echo', trick = 0;
 
