@@ -87,7 +87,7 @@ Kept columns still go through detection. The result of `hideCsv` holds real valu
 
 ## Use it with another redaction tool
 
-Most tools put real values back with a plain find and replace, which also fills in links an attacker planted. `safeRestore` takes any tool's tags:
+A plain find and replace also fills in links an attacker planted. `safeRestore` takes any tool's tags:
 
 ```ts
 import { safeRestore } from 'kawarimi';
