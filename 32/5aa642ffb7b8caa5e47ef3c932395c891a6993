@@ -1,0 +1,30 @@
+test/requests.test.mjs
+  s_cba5f68f93ad9c::t_c3358ed5a526e5 1-276
+src/vault.ts
+  s_cba5f68f93ad9c::t_d217d10401e0fe 31-46,168-171
+  s_cba5f68f93ad9c::t_261a25f0f6226a 172
+README.md
+  s_cba5f68f93ad9c::t_9de4951de57974 92
+  s_cba5f68f93ad9c::t_dcd180a5399ffb 38
+src/guard.ts
+  s_cba5f68f93ad9c::t_747da22bf52bce 1,61-63,70-72,75-97,99-107,109-111,113-122,127-131,137,141,143,166-179,182-184,366,371-372,377-378,433,442,446-452
+  s_cba5f68f93ad9c::t_5960ea5068a062 249,252,256,263,272,283-289,301-303,307-355,379,381-393,395-429
+test/compat.test.mjs
+  s_cba5f68f93ad9c::t_bb1ad96aaa28bc 1-426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "325aa642ffb7b8caa5e47ef3c932395c891a6993",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
