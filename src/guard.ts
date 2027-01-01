@@ -215,15 +215,16 @@ export class Tools {
     if (Array.isArray(r)) return r.includes(name);
     return Object.hasOwn(r, name) ? r[name] : false;
   }
-  args(name: string, input: any): any {
-    const a = this.allowed(name); this.used.push({ name, restored: !!a });
+  args(name: string, input: any, record = true): any {
+    const a = this.allowed(name);
+    if (record) this.used.push({ name, restored: !!a });
     if (!a) return input;
     if (a === true || !input || typeof input !== 'object') return a === true ? this.vault.restoreDeep(input) : input;
     return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, a.includes(k) ? this.vault.restoreDeep(v) : v]));
   }
-  json(name: string, s: string): string {
-    let v; try { v = JSON.parse(s); } catch { this.used.push({ name, restored: false }); return s; }
-    const r = this.args(name, v); return this.used[this.used.length - 1].restored ? JSON.stringify(r) : s;
+  json(name: string, s: string, record = true): string {
+    let v; try { v = JSON.parse(s); } catch { if (record) this.used.push({ name, restored: false }); return s; }
+    const r = this.args(name, v, record); return this.allowed(name) ? JSON.stringify(r) : s;
   }
 }
 

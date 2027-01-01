@@ -207,6 +207,9 @@ function people(t: string, out: Span[]): void {
       for (let m; (m = re.exec(t)); ) { const e = m.index + m[0].length; add(e - m[1].length, e - (m[1].length - m[1].trimEnd().length), why); }
     }
   }
+  // The last letter of an ID is not the first initial of the name after it.
+  const inId = new Set<number>();
+  for (const s of out) if (s.kind === 'NRIC' || s.kind === 'UEN') for (let i = s.start; i < s.end; i++) inId.add(i);
   let run: Tok[] = [];
   const flush = () => {
     while (run.length && (NOT_NAME.has(run[0].l) || (run.length > 1 && /^\w{3,}ing$/.test(run[0].l) && !SURNAMES.has(run[0].l)))) {
@@ -244,7 +247,7 @@ function people(t: string, out: Span[]): void {
     const strongLower = !cap && s.length > 3 && STRONG_NAMES.has(l) && l !== 'nair';
     // One or two letters touching a digit belong to an ID such as S1234567D, not to the name beside it.
     const adj = s.replace(/-$/, '').length <= 2 && !s.endsWith('.') && !SURNAMES.has(l) && (/\d/.test(t[tok.a - 1] ?? '') || /\d/.test(t[tok.b] ?? ''));
-    if (adj) { flush(); prev = tok.b; continue; }
+    if (adj || inId.has(tok.a)) { flush(); prev = tok.b; continue; }
     if (cap && c < 0x2e80 && !(NOT_NAME.has(l) && run.length)) run.push(tok);
     else if (link && (run.length || l.includes('/'))) run.push(tok);
     else if (strongLower || (run.length && LINKS.has(run[run.length - 1].l) && !NOT_NAME.has(l))) run.push(tok);

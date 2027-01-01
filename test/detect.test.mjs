@@ -174,3 +174,7 @@ test('password labels in JSON fields match those in text', () => {
     assert.ok(!JSON.stringify(out).includes('plainword'), k);
   }
 });
+
+test('a name after an ID keeps its own tag', () => {
+  for (const [t, want] of [['NRIC S1234567D. John paid', 'NRIC [NRIC_01]. [PERSON_01] paid'], ['S1234567D John Tan', '[NRIC_01] [PERSON_01]'], ['John Tan S1234567D', '[PERSON_01] [NRIC_01]']]) assert.equal(new Vault().swapAll([t])[0], want);
+});
