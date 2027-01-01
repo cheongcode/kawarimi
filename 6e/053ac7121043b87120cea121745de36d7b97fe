@@ -1,0 +1,23 @@
+demo/index.html
+  s_cba5f68f93ad9c::t_083ae0b36aa90c 29,96,118
+demo/live.html
+  s_cba5f68f93ad9c::t_d6e6631b501cd9 25
+demo/style.css
+  s_cba5f68f93ad9c::t_abb4240f65e235 67-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e053ac7121043b87120cea121745de36d7b97fe",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
