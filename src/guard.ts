@@ -50,7 +50,7 @@ const PROTOCOL = new Set(['model', 'role', 'type', 'id', 'name', 'tool_call_id',
 const FILE_TYPES = new Set(['image', 'image_url', 'input_image', 'input_file', 'input_audio', 'file', 'document', 'audio', 'container_upload']);
 const KEY_KIND: [RegExp, Kind][] = [
   [/^(?:customer|client|full|first|last|contact|payee|beneficiary|borrower|patient|employee|account)_?name$/i, 'PERSON'],
-  [/^(?:.*_)?(?:password|passwd|pwd|passphrase|secret|api_?key|access_?token|client_?secret)$/i, 'SECRET'],
+  [/(?:password|passwd|pwd|passphrase|secret|api[-_]?key|access[-_]?key|(?:access|auth)[-_]?token)$/i, 'SECRET'],
   [/^(?:.*_)?(?:account|acct)_?(?:no|num|number)?$/i, 'ACCOUNT'],
   [/^(?:.*_)?(?:phone|mobile|handphone)(?:_?(?:no|num|number))?$/i, 'PHONE'],
   [/^(?:home_|mailing_|billing_|street_)?address$/i, 'ADDRESS'],
