@@ -1,16 +1,16 @@
 {
-  "name": "merguard",
-  "version": "0.3.0",
+  "name": "kawarimi",
+  "version": "0.3.1",
   "description": "Hide personal data and secrets from OpenAI and Anthropic calls, then restore them only where it is safe. Knows Singapore formats: NRIC, FIN, UEN. Zero dependencies.",
   "type": "module",
   "license": "MIT",
   "author": "cheongcode",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cheongcode/merguard.git"
+    "url": "git+https://github.com/cheongcode/kawarimi.git"
   },
-  "homepage": "https://merguard.vercel.app",
-  "bugs": "https://github.com/cheongcode/merguard/issues",
+  "homepage": "https://kawarimi.vercel.app",
+  "bugs": "https://github.com/cheongcode/kawarimi/issues",
   "keywords": [
     "pii",
     "pii-redaction",
@@ -55,7 +55,7 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
-    "demo": "npm run build && esbuild dist/index.js --bundle --minify --format=iife --global-name=merguard --outfile=demo/merguard.js",
+    "demo": "npm run build && esbuild dist/index.js --bundle --minify --format=iife --global-name=kawarimi --outfile=demo/kawarimi.js",
     "prepublishOnly": "npm test",
     "bench": "node bench/speed.mjs && node bench/compare.mjs && node bench/compare2.mjs"
   },

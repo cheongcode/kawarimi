@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>merguard: keep customer data out of AI calls</title>
-<meta name="description" content="Live demo of merguard, an npm package that hides personal data and secrets from OpenAI and Anthropic calls, then restores them only where it is safe. Knows Singapore formats.">
-<meta property="og:title" content="merguard: keep customer data out of AI calls">
+<title>kawarimi: keep customer data out of AI calls</title>
+<meta name="description" content="Live demo of kawarimi, an npm package that hides personal data and secrets from OpenAI and Anthropic calls, then restores them only where it is safe. Knows Singapore formats.">
+<meta property="og:title" content="kawarimi: keep customer data out of AI calls">
 <meta property="og:description" content="Type a message and see exactly what the AI would receive. Runs in your browser.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="bar wrap">
-  <a class="mark" href="#top">merguard</a>
+  <a class="mark" href="#top">kawarimi</a>
   <nav aria-label="Page"><a href="#speed">Speed</a><a href="#attack">Leak test</a><a href="#mas">MAS</a><a class="solid" href="#install">Install</a></nav>
 </header>
 <main id="top">
 <section class="wrap hero">
   <h1>Let AI do the work without seeing who it is about</h1>
-  <p class="lead">merguard swaps personal data for tags before your OpenAI or Claude call, then puts it back in the reply. Edit the message and watch.</p>
+  <p class="lead">Kawarimi no jutsu is the ninja trick of leaving a decoy in your place. This package does it with personal data: the AI gets the decoy, and the real details return in the reply. Edit the message and watch.</p>
   <div class="lanes">
     <div class="lane">
       <label for="msg">You send</label>
@@ -39,7 +39,7 @@
     </div>
     <p id="count"></p>
   </div>
-  <p class="note">The details are made up and the AI reply is simulated. The swapping is the real package, running in your browser. On merguard.vercel.app, the page's security policy blocks it from sending your text anywhere.</p>
+  <p class="note">The details are made up and the AI reply is simulated. The swapping is the real package, running in your browser. On kawarimi.vercel.app, the page's security policy blocks it from sending your text anywhere.</p>
 </section>
 
 <section class="wrap" id="why">
@@ -68,14 +68,14 @@
   <div class="group" id="tricks" role="group" aria-label="Attack"></div>
   <div class="pair">
     <div><h3>Simple find and replace</h3><pre id="naive"></pre><p class="verdict" id="naiveV"></p></div>
-    <div><h3>merguard</h3><pre id="safe"></pre><p class="verdict" id="safeV"></p></div>
+    <div><h3>kawarimi</h3><pre id="safe"></pre><p class="verdict" id="safeV"></p></div>
   </div>
 </section>
 
 <section class="wrap" id="code">
   <h2>Wrap the client you already have</h2>
   <pre class="code"><code>import OpenAI from 'openai';
-<ins>import { guard } from 'merguard';</ins>
+<ins>import { guard } from 'kawarimi';</ins>
 
 <ins>const ai = guard(new OpenAI(), {
   allowHosts: ['api.openai.com'],       // refuse any other provider
@@ -88,10 +88,10 @@ await ai.chat.completions.create({ model, messages });   // unchanged</code></pr
 
 <section class="tint" id="mas"><div class="wrap">
   <h2>Where it helps with MAS guidelines</h2>
-  <p>merguard is one technical control. It does not make a firm compliant, and MAS has not reviewed or endorsed it. The right-hand column is the work that stays with you.</p>
+  <p>kawarimi is one technical control. It does not make a firm compliant, and MAS has not reviewed or endorsed it. The right-hand column is the work that stays with you.</p>
   <h3>Technology Risk Management Guidelines, January 2021</h3>
   <div class="scroll" tabindex="0" role="region" aria-label="Technology Risk Management mapping"><table>
-    <thead><tr><th>Paragraph</th><th>What merguard does</th><th>Still yours to do</th></tr></thead>
+    <thead><tr><th>Paragraph</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
     <tbody>
       <tr><td><b>11.1.1</b> Data loss prevention</td><td>Swaps data it detects before the call leaves. With <code>allowHosts</code> set, refuses any provider not on your list.</td><td>Set the policy, and test detection on your own data</td></tr>
       <tr><td><b>6.4.4</b> Protecting API keys</td><td>Hides keys and passwords it detects, and never restores them.</td><td>Store, rotate and expire keys</td></tr>
@@ -100,7 +100,7 @@ await ai.chat.completions.create({ model, messages });   // unchanged</code></pr
     </tbody></table></div>
   <h3>Guidelines on AI Risk Management, in effect from 7 October 2027</h3>
   <div class="scroll" tabindex="0" role="region" aria-label="AI Risk Management mapping"><table>
-    <thead><tr><th>Paragraph</th><th>What merguard does</th><th>Still yours to do</th></tr></thead>
+    <thead><tr><th>Paragraph</th><th>What kawarimi does</th><th>Still yours to do</th></tr></thead>
     <tbody>
       <tr><td><b>5.3</b> Contingency and kill switches</td><td><code>KillSwitch</code> blocks new calls from every client you connect it to. A request already sent may still finish at the provider.</td><td>Write the plan and rehearse it</td></tr>
       <tr><td><b>5.16</b> Security and data loss prevention</td><td>Checks each request before it is sent.</td><td>Secure the rest of the system</td></tr>
@@ -112,14 +112,14 @@ await ai.chat.completions.create({ model, messages });   // unchanged</code></pr
 
 <section class="wrap" id="install">
   <h2>Try it in your project</h2>
-  <div class="get"><code id="cmd">npm install merguard</code><button class="solid" id="copy">Copy</button></div>
-  <p class="links"><a href="https://www.npmjs.com/package/merguard">View on npm</a><a href="https://github.com/cheongcode/merguard">Source on GitHub</a><a href="https://registry.npmjs.org/merguard/-/merguard-0.3.0.tgz">Download 0.3.0 (.tgz)</a></p>
+  <div class="get"><code id="cmd">npm install kawarimi</code><button class="solid" id="copy">Copy</button></div>
+  <p class="links"><a href="https://www.npmjs.com/package/kawarimi">View on npm</a><a href="https://github.com/cheongcode/kawarimi">Source on GitHub</a><a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.3.1.tgz">Download 0.3.1 (.tgz)</a></p>
   <p>Start with <code>watch: true</code>. It reports what would be swapped and changes nothing, so real data still goes to the AI while you check the results.</p>
-  <p><strong>Know the limits.</strong> Detection is best effort and misses things, names most of all. Swapped data can be swapped back, so it may still count as customer data. Do not rely on merguard as your only control.</p>
+  <p><strong>Know the limits.</strong> Detection is best effort and misses things, names most of all. Swapped data can be swapped back, so it may still count as customer data. Do not rely on kawarimi as your only control.</p>
 </section>
 </main>
 <footer class="wrap">Built by Brandon Cheong in Singapore. MIT licence.</footer>
-<script src="merguard.js"></script>
+<script src="kawarimi.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

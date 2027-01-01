@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Renamed from `merguard` to `kawarimi`. The API is the same: change the package name in your imports.
+
 ## 0.3.0
 
 Fixed
