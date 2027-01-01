@@ -50,7 +50,14 @@
     "./node": {
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
+    },
+    "./leak-test": {
+      "types": "./dist/leak-test.d.ts",
+      "default": "./dist/leak-test.js"
     }
+  },
+  "bin": {
+    "kawarimi": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc",

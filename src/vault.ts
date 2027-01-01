@@ -19,7 +19,6 @@ export function explain(text: string, opts: VaultOptions = {}): Finding[] {
 
 const TAG = /\[[A-Z]+_\d+(?:_[A-Z]+)?\]/g;
 const ownTags = (t: string): Hit[] => [...t.matchAll(TAG)].map(m => ({ at: m.index, text: m[0] }));
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Remove characters used to hide text or split up an ID, and flatten full-width letters. */
 const HIDDEN = /[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]|[\u{e0000}-\u{e007f}]/gu;
@@ -112,16 +111,15 @@ export class Vault {
       if (parts.length > 1) for (const w of parts) if (usableAlias(w) && keep(w) && !alias.has(w)) alias.set(w, p);
     }
     if (alias.size) {
-      const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...alias.keys()].map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+      const find = finder(alias.keys(), { word: /[\p{L}\p{N}]/u });
       texts.forEach((t, i) => {
         if (whole[i]) return;
         let j = 0; const add: Span[] = [];
-        re.lastIndex = 0;
-        for (let m; (m = re.exec(t)); ) {
-          while (j < spans[i].length && spans[i][j].end <= m.index) j++;
-          if (j < spans[i].length && spans[i][j].start < m.index + m[0].length) continue;
-          add.push({ start: m.index, end: m.index + m[0].length, kind: 'PERSON', why: 'short form of a name in the same request' });
-          if (!found.has(m[0])) found.set(m[0], 'PERSON');
+        for (const { at, text } of find(t)) {
+          while (j < spans[i].length && spans[i][j].end <= at) j++;
+          if (j < spans[i].length && spans[i][j].start < at + text.length) continue;
+          add.push({ start: at, end: at + text.length, kind: 'PERSON', why: 'short form of a name in the same request' });
+          if (!found.has(text)) found.set(text, 'PERSON');
         }
         if (add.length) spans[i] = [...spans[i], ...add].sort((a, b) => a.start - b.start);
       });

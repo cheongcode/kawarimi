@@ -413,3 +413,23 @@ test('random round-trip property test and no-leak guarantee', () => {
     }
   }
 });
+
+test('check() proves the conversion against the original, without detection', () => {
+  const input = 'name,note,status\nZorg Blat,likes tea,late\nAllie Tan,call zorg blat,paid\nBo,late,late';
+  const list = hideCsv(input, { keep: ['status'] }), ok = list.check(input);
+  assert.equal(ok.hiddenCells, 6);
+  assert.deepEqual(ok.exposed, [{ row: 2, column: 'status' }, { row: 4, column: 'status' }], 'a kept value that is also in a hidden column is reported');
+  assert.ok(ok.restoresExactly);
+  const clean = hideCsv(input); assert.deepEqual(clean.check(input), { hiddenCells: 9, exposed: [], restoresExactly: true });
+  const tampered = { ...clean, csv: clean.csv.replace(/\[VALUE_01\]/, 'Zorg Blat') };
+  assert.equal(tampered.check(input).exposed.length, 1);
+});
+test('a hidden name is also hidden inside a kept column', () => {
+  const list = hideCsv('name,note\nZorg Blat,ok\nBo Li,ask ZORG BLAT first', { keep: ['note'] });
+  assert.ok(!/zorg/i.test(list.csv)); assert.deepEqual(list.check('name,note\nZorg Blat,ok\nBo Li,ask ZORG BLAT first').exposed, []);
+});
+test('20,000 real-looking names with a kept notes column stay fast', () => {
+  const syl = ['Ka', 'Mi', 'Zo', 'Re', 'Lu', 'Ta', 'Ni', 'Shu'], nm = i => [0, 3, 6, 9].map(b => syl[(i >> b) & 7]).join('').replace(/(?<=.)[A-Z]/g, c => c.toLowerCase());
+  const csv = 'name,note\n' + Array.from({ length: 20000 }, (_, i) => `${nm(i)} ${nm(i * 7 + 1)},paid by ${nm(i)} on time`).join('\n');
+  const t = performance.now(), list = hideCsv(csv, { keep: ['note'] }); assert.ok(performance.now() - t < 3000); assert.ok(list.check(csv).restoresExactly);
+});

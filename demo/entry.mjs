@@ -1,2 +1,2 @@
 export * from '../dist/index.js';
-export { leakTest } from '../dist/leak-test.js';
+export { leakTest, kawarimiTool } from '../dist/leak-test.js';

@@ -1,4 +1,5 @@
 import { detect, NEVER_RESTORE, type Kind } from './detect.js';
+import { finder } from './match.js';
 import { kindForKey } from './guard.js';
 import { GuardError, isJson, normalise, Vault, type VaultOptions } from './vault.js';
 
@@ -19,7 +20,11 @@ export interface HiddenCsv {
   terms: VaultOptions['terms'];
   /** How many different values were hidden, by kind. */
   hidden: Record<string, number>;
+  /** Compares the safe copy with your original list, cell by cell, without using detection. */
+  check(original: string): CsvCheck;
 }
+/** `exposed` lists cells, by row and column, where a hidden value can still be read. */
+export interface CsvCheck { hiddenCells: number; exposed: { row: number; column: string }[]; restoresExactly: boolean }
 type Terms = VaultOptions['terms'];
 interface Row { cells: string[]; end: string }
 
@@ -92,6 +97,21 @@ function collect(found: { kind: Kind; value: string }[]): Terms {
   }
   return Object.fromEntries([...sets].map(([k, s]) => [k, [...s]]));
 }
+/** Values shorter than this, such as "No", turn up inside other words by chance. */
+const MIN_CHECKED = 4;
+function check(original: string, safe: string, restored: string, d: string, kept: boolean[]): CsvCheck {
+  const before = parse(original, d), after = parse(safe, d), back = parse(restored, d), heads = before[0]?.cells ?? [];
+  const secret = new Set<string>();
+  let hiddenCells = 0;
+  before.slice(1).forEach(({ cells }, r) => cells.forEach((v, c) => {
+    if (kept[c] || !v.trim()) return;
+    if (after[r + 1]?.cells[c] !== v) hiddenCells++;
+    if (v.trim().length >= MIN_CHECKED) secret.add(v.trim());
+  }));
+  const find = finder(secret, { ignoreCase: true, word: /[\p{L}\p{N}]/u });
+  const exposed = after.slice(1).flatMap(({ cells }, r) => cells.flatMap((v, c) => find(v).length ? [{ row: r + 2, column: heads[c]?.trim() || `column ${c + 1}` }] : []));
+  return { hiddenCells, exposed, restoresExactly: JSON.stringify(before.map(r => r.cells)) === JSON.stringify(back.map(r => r.cells)) };
+}
 const merge = (a: Terms, b: Terms): Terms => Object.fromEntries([...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].map(k => [k, [...(a?.[k as keyof Terms] ?? []), ...(b?.[k as keyof Terms] ?? [])]]));
 
 /** Hide every cell of a list, whether or not it looks personal, unless its column is in `keep`. */
@@ -118,6 +138,7 @@ export function hideCsv(csv: string, opts: CsvOptions = {}): HiddenCsv {
   return {
     csv: bom + write(rows, d), terms: collect(vault.values()), hidden: vault.counts(),
     restore: reply => vault.restore(reply, isJson(reply)),
+    check(original) { return check(splitBom(original)[1], splitBom(this.csv)[1], splitBom(this.restoreCsv(this.csv))[1], d, columns); },
     restoreCsv(out) {
       const [b, rest] = splitBom(out), back = parse(rest, d);
       for (const r of back) r.cells = r.cells.map(c => FORMULA.test(c) && !WHOLE_TAG.test(c) ? c : vault.restore(c));
