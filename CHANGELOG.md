@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+Added
+- `hideCsv`: hide a whole list, including values detection would miss.
+- `safeRestore`: safe restoring for tags made by any redaction tool.
+- `kawarimi leak-test`: a command that checks any tool for leaks when values are restored.
+- `kawarimi/ai-sdk`: middleware for the Vercel AI SDK.
+
 ## 0.3.1
 
 - Renamed from `merguard` to `kawarimi`. The API is the same: change the package name in your imports.
