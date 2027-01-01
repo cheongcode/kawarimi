@@ -1,0 +1,28 @@
+src/vault.ts
+  s_cba5f68f93ad9c::t_261a25f0f6226a 172
+  s_cba5f68f93ad9c::t_d217d10401e0fe 31-46,168-171
+src/guard.ts
+  s_cba5f68f93ad9c::t_747da22bf52bce 1,61-62,70-131,137,141,143,166-179,182-184,308,313-314,319-322,354,363-373
+  s_cba5f68f93ad9c::t_3493bb2f728d42 59-60,151
+test/requests.test.mjs
+  s_cba5f68f93ad9c::t_c3358ed5a526e5 1-276,283,288-289,297
+  s_cba5f68f93ad9c::t_2dc859fbec1cad 277-282,284-287,290-296
+README.md
+  s_cba5f68f93ad9c::t_9de4951de57974 92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38dfc0c98371a2303c5194f44a8a412b7e2167f5",
+  "prompts": {},
+  "sessions": {
+    "s_cba5f68f93ad9c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e588c76-2dba-422c-a47f-a4075fff5377",
+        "model": "unknown"
+      },
+      "human_author": "Brandon Cheong <57976656+cheongcode@users.noreply.github.com>"
+    }
+  }
+}
