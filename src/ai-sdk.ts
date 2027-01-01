@@ -1,5 +1,5 @@
 import { collector, descriptions, gate, HINT, Tools, type GuardOptions } from './guard.js';
-import { GuardError, isJson, StreamRestorer, Vault } from './vault.js';
+import { GuardError, isJson, ReplyParts, StreamRestorer, Vault } from './vault.js';
 
 /** Limit calls to exact SDK provider names and choose what the guard protects. */
 export type AiSdkOptions = Omit<GuardOptions, 'allowHosts' | 'allowUnguarded'> & { allowProviders?: string[] };
@@ -66,8 +66,8 @@ function prepare<P extends Params>(params: P, vault: Vault, opts: AiSdkOptions):
   return safe;
 }
 
-function restore(p: Part, vault: Vault, tools: Tools) {
-  if (p.type === 'text') return { ...p, text: vault.restore(p.text, isJson(p.text)) };
+function restore(p: Part, parts: ReplyParts, tools: Tools) {
+  if (p.type === 'text') return { ...p, text: parts.restore(p.text) };
   if (p.type === 'tool-call') return { ...p, input: tools.json(p.toolName, p.input) };
   return p;
 }
@@ -75,7 +75,7 @@ function restore(p: Part, vault: Vault, tools: Tools) {
 function streamReply(source: ReadableStream<Part>, vault: Vault, tools: Tools, tick: () => void,
   done: () => void, signal?: AbortSignal) {
   const reader = source.getReader();
-  const texts = new Map<string, StreamRestorer>();
+  const parts = new ReplyParts(vault), texts = new Map<string, StreamRestorer>();
   const inputs = new Map<string, { name: string; input: string }>();
   let ended = false;
   const abort = () => { void reader.cancel(signal?.reason).catch(() => {}); };
@@ -95,7 +95,7 @@ function streamReply(source: ReadableStream<Part>, vault: Vault, tools: Tools, t
   function emit(p: Part, controller: ReadableStreamDefaultController<Part>) {
     const { type, id } = p;
     if (type === 'text-delta') {
-      const text = texts.get(id) ?? new StreamRestorer(vault);
+      const text = texts.get(id) ?? new StreamRestorer(vault, parts);
       texts.set(id, text);
       const delta = text.push(p.delta);
       if (delta) controller.enqueue({ ...p, delta });
@@ -110,7 +110,7 @@ function streamReply(source: ReadableStream<Part>, vault: Vault, tools: Tools, t
       inputs.delete(id);
       controller.enqueue({ type: 'tool-input-delta', id, delta: tools.json(call.name, call.input, false) });
     }
-    controller.enqueue(restore(p, vault, tools));
+    controller.enqueue(restore(p, parts, tools));
     return true;
   }
   return new ReadableStream<Part>({
@@ -172,8 +172,8 @@ export function kawarimiMiddleware(opts: AiSdkOptions = {}) {
         return { ...result, stream: reply };
       }
       tick();
-      const text = result.structuredOutputText;
-      const reply = { ...result, content: result.content.map((p: Part) => restore(p, vault, tools)),
+      const text = result.structuredOutputText, parts = new ReplyParts(vault);
+      const reply = { ...result, content: result.content.map((p: Part) => restore(p, parts, tools)),
         ...(typeof text === 'string' && { structuredOutputText: vault.restore(text, isJson(text)) }) };
       done(opts.logBodies ? structuredClone(result) : undefined);
       return reply;

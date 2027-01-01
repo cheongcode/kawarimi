@@ -92,6 +92,8 @@ list.check(csv);
 // { hiddenCells: 9, exposed: [], restoresExactly: true }
 ```
 
+Formulas the AI adds are made inert with a leading `'`, because a formula can send any cell to a website.
+
 `exposed` lists any row and column where a hidden value can still be read, for example because you kept a column that repeats it. Stop if it is not empty. Values shorter than 4 characters are not searched for.
 
 Kept columns still go through detection. The result of `hideCsv` holds real values in memory, so do not log it.
@@ -184,6 +186,8 @@ Swapped data can be swapped back, so do not assume it falls outside banking secr
 - Names are the weakest part. Pass `terms` if you have a customer list.
 - Descriptions can still identify someone: "the CEO who resigned after the fire".
 - Base64 and other encoded text is not decoded. Tool schemas are not checked, apart from descriptions.
+- Reasoning from earlier replies and provider options are sent as they are, because providers sign or define them. Do not put personal data there.
+- Hidden characters are removed and full-width letters become normal ones, so a restored cell can differ slightly. `check` reports this as `restoresExactly: false`.
 - An IC number with a wrong check letter is ignored.
 - Streaming holds text back until the next space, and longer inside a link or HTML tag.
 - Tags are numbered per call, so a new name can renumber old ones. This reduces prompt cache hits.

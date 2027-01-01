@@ -1,5 +1,5 @@
 /** Lower case without ever changing the length, so positions still line up. */
-const fold = (s: string) => s.replace(/\p{Lu}/gu, c => { const l = c.toLowerCase(); return l.length === c.length ? l : c; });
+export const fold = (s: string) => s.replace(/\p{Lu}/gu, c => { const l = c.toLowerCase(); return l.length === c.length ? l : c; });
 
 export interface Hit { at: number; text: string }
 /**

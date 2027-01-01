@@ -80,7 +80,8 @@ function race() {
 
 function list() {
   const box = $('cols'), kept = [...box.querySelectorAll('input:checked')].map(x => x.value), csv = $('csv').value;
-  const heads = csv.split(/\r?\n/, 1)[0].split(',').map(s => s.trim()).filter(Boolean);
+  let heads = [];
+  try { heads = kawarimi.hideCsv(csv).columns.filter(Boolean); } catch { /* shown below */ }
   if ([...box.querySelectorAll('input')].map(x => x.value).join() !== heads.join()) {
     const first = !box.querySelector('input');
     box.querySelectorAll('label').forEach(l => l.remove());
@@ -96,7 +97,7 @@ function list() {
     show($('csvSafe'), out.csv, out.csv.match(TAG) ?? [], 'tag');
     const proof = out.check(csv), where = proof.exposed.map(x => `row ${x.row}, ${x.column}`).join('; ');
     $('proofHead').textContent = proof.exposed.length ? 'Some hidden values can still be read' : 'Checked: no hidden value found in the safe copy';
-    $('csvCount').textContent = `${proof.hiddenCells} cells hidden. ${where ? `Look at ${where}. ` : ''}${proof.restoresExactly ? 'Restores to an exact match.' : 'Passwords, keys and cards stay hidden when restored.'}`;
+    $('csvCount').textContent = `${proof.hiddenCells} cells hidden. ${where ? `Look at ${where}. ` : ''}${proof.restoresExactly ? 'Restores to an exact match.' : 'Some cells differ when restored: passwords, keys and cards stay hidden, and invisible characters are removed.'}`;
   } catch (e) { $('csvSafe').textContent = ''; $('proofHead').textContent = 'This list cannot be converted'; $('csvCount').textContent = e.message; }
 }
 

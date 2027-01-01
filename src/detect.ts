@@ -283,7 +283,9 @@ const each = (re: RegExp, t: string, fn: (m: RegExpExecArray) => void) => { re.l
 const local = (c: number) => (c > 96 && c < 123) || (c > 64 && c < 91) || (c > 47 && c < 58) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
 
 /** Find every sensitive span in one string. Result is sorted and never overlaps. */
-export function detect(t: string, known?: ((t: string) => Span[]) | null): Span[] {
+export const detect = (t: string): Span[] => detectWith(t, null);
+/** The same, plus values the caller already knows. */
+export function detectWith(t: string, known: ((t: string) => Span[]) | null): Span[] {
   const out: Span[] = [];
   const push = (start: number, len: number, kind: Kind, why: string) => out.push({ start, end: start + len, kind, why });
   const hasDigit = /\d/.test(t);

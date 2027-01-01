@@ -1,4 +1,4 @@
-import { Vault, GuardError, StreamRestorer, normalise, uniqueKeys, isJson, type VaultOptions } from './vault.js';
+import { Vault, GuardError, StreamRestorer, ReplyParts, normalise, uniqueKeys, isJson, type VaultOptions } from './vault.js';
 import type { Kind } from './detect.js';
 
 export interface LogEntry {
@@ -229,6 +229,7 @@ export class Tools {
 }
 
 function restoreReply(api: string, r: any, vault: Vault, tools: Tools): any {
+  const parts = new ReplyParts(vault);
   const text = (s: any) => typeof s === 'string' ? vault.restore(s, isJson(s)) : s;
   if (api === 'chat.completions') for (const c of r?.choices ?? []) {
     const m = c.message; if (!m) continue;
@@ -238,10 +239,10 @@ function restoreReply(api: string, r: any, vault: Vault, tools: Tools): any {
       else if (t.custom) tools.used.push({ name: t.custom.name, restored: false });
     }
   } else if (api === 'messages') for (const b of r?.content ?? []) {
-    if (b.type === 'text') b.text = text(b.text);
+    if (b.type === 'text') b.text = parts.restore(b.text);
     else if (b.type === 'tool_use') b.input = tools.args(b.name, b.input);
   } else for (const o of r?.output ?? []) {
-    if (o.type === 'message') for (const c of o.content ?? []) if (c.type === 'output_text') c.text = text(c.text);
+    if (o.type === 'message') for (const c of o.content ?? []) if (c.type === 'output_text') c.text = parts.restore(c.text);
     if (o.type === 'function_call') o.arguments = tools.json(o.name, o.arguments);
   }
   if (api === 'responses' && typeof r?.output_text === 'string')
@@ -287,6 +288,7 @@ async function* streamChat(src: AsyncIterable<any>, vault: Vault, tools: Tools, 
   for (const [index, s] of st) { const delta = finish(s); if (Object.keys(delta).length) { tick(); yield { ...last, choices: [{ index, delta, finish_reason: null }] }; } }
 }
 async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Tools, tick: () => void) {
+  const parts = new ReplyParts(vault);
   const st = new Map<number, { text?: StreamRestorer; tool?: { name: string; args: string } }>();
   function* flush(index: number) {
     const s = st.get(index); if (!s) return;
@@ -299,7 +301,7 @@ async function* streamMessages(src: AsyncIterable<any>, vault: Vault, tools: Too
     tick();
     if (e.type === 'content_block_start') {
       const b = e.content_block;
-      if (b.type === 'text') { const text = new StreamRestorer(vault); st.set(e.index, { text }); if (b.text) b.text = text.push(b.text); }
+      if (b.type === 'text') { const text = new StreamRestorer(vault, parts); st.set(e.index, { text }); if (b.text) b.text = text.push(b.text); }
       else if (b.type === 'tool_use') st.set(e.index, { tool: { name: b.name, args: '' } });
     } else if (e.type === 'content_block_delta') {
       const s = st.get(e.index);

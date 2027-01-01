@@ -8,7 +8,12 @@ Added
 - `kawarimi leak-test`: a command that checks any tool for leaks when values are restored.
 - `kawarimi/ai-sdk`: middleware for the Vercel AI SDK.
 
+Fixed
+- A link split over two text parts of one reply could still get a real value.
+- A name straight after an NRIC was merged into it.
+
 Changed
+- `detect` takes only the text. Pass known values through `terms` instead of a pattern.
 - Long `terms` lists no longer slow calls down. Restoring with 2,000 tags now takes milliseconds.
 
 ## 0.3.1
