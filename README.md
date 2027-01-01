@@ -1,14 +1,26 @@
 # merguard
 
-Swaps Singapore personal and banking data out of your AI calls, then puts it back only where it is safe. TypeScript, zero dependencies.
+Hides personal data and secrets from your OpenAI and Anthropic calls, then puts them back only where it is safe. One wrapper around the client you already use. TypeScript, zero dependencies.
 
-> Experimental. Detection is best effort and will miss things. Do not rely on it as your only control.
+It knows Singapore formats: NRIC, FIN, UEN, local phone numbers, bank accounts, addresses and names.
 
 ```
 You send       John Tan, S1234567D, owes $500
 The AI sees    [PERSON_01], [NRIC_01], owes $500
 You get back   John Tan, S1234567D, owes $500
 ```
+
+> Experimental. Detection is best effort and will miss things. Do not rely on it as your only control.
+
+```
+npm install merguard
+```
+
+## Is it for you?
+
+**Yes**, if a Node.js app sends customer messages or records to OpenAI or Claude, above all with Singapore data, or if an AI agent reads web pages or emails that could carry a prompt injection.
+
+**No**, if you need strong name detection in many languages. merguard uses rules, not a model, so a tool with a trained model will find more names. For cleaning logs only, a log redaction library is a better fit.
 
 ## Use it
 
@@ -73,15 +85,16 @@ A web page can trick an AI into putting your data in a link. If the tag is resto
 
 ## MAS guidelines
 
-It can help with the technical side of some paragraphs in the MAS Guidelines on AI Risk Management (October 2026). It does not make anyone compliant, and it is not endorsed by MAS. Check the wording against the original document.
+It can help with the technical side of some paragraphs in the [MAS Guidelines on AI Risk Management](https://www.mas.gov.sg/regulation/guidelines/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions) (issued October 2026, in effect from 7 October 2027). It does not make anyone compliant, and it is not endorsed by MAS. Check the wording against the original document.
 
 | Paragraph | Topic | Feature |
 |---|---|---|
-| 4.4 | Client data in public AI tools | Swapping, `allowHosts` |
+| 4.4, note 22 | Client data in public AI tools | Swapping, `allowHosts` |
+| 5.3 | Kill switches | `KillSwitch` |
 | 5.15 | Testing guardrails | `npm test`, `npm run bench` |
 | 5.16 | Input checks and data loss prevention | Detection |
 | 5.22 | Least privilege for agents | `allowTools` |
-| 5.23 | Logging and kill switches | `log`, `KillSwitch` |
+| 5.23 | Logging prompts and replies | `log`, `logBodies` |
 
 Swapped data can be swapped back, so do not assume it falls outside banking secrecy or the PDPA. Ask a lawyer.
 

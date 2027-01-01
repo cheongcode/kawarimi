@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.3.0
+
+Fixed
+- A crafted AI reply could get a real value restored inside a link, through quoted HTML attributes, JSON escapes, Markdown links or no-break spaces.
+- A password, key or card number that repeated another value could be restored.
+- JSON object keys, and JSON holding very long numbers, were sent unchecked.
+- `killSwitch` and `allowHosts` were skipped for uncovered methods under `allowUnguarded` and `watch`.
+- A labelled name could hide the rest of its sentence.
+- `withResponse()`, `tee()` and `toReadableStream()` threw on guarded calls.
+
+Added
+- Detection of `x-api-key`, `dbPassword`, URL passwords without a username, Chinese names before a title, and values split by no-break spaces.
+
+Changed
+- `asResponse()` is refused, because a raw response cannot be restored.

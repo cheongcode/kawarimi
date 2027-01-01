@@ -1,10 +1,38 @@
 {
   "name": "merguard",
-  "version": "0.2.0",
-  "description": "Swaps Singapore personal and banking data out of LLM calls and restores it only where it is safe. Zero dependencies.",
+  "version": "0.3.0",
+  "description": "Hide personal data and secrets from OpenAI and Anthropic calls, then restore them only where it is safe. Knows Singapore formats: NRIC, FIN, UEN. Zero dependencies.",
   "type": "module",
   "license": "MIT",
   "author": "cheongcode",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cheongcode/merguard.git"
+  },
+  "homepage": "https://github.com/cheongcode/merguard#readme",
+  "bugs": "https://github.com/cheongcode/merguard/issues",
+  "keywords": [
+    "pii",
+    "pii-redaction",
+    "redact",
+    "anonymize",
+    "pseudonymize",
+    "data-masking",
+    "dlp",
+    "privacy",
+    "pdpa",
+    "llm",
+    "llm-security",
+    "prompt-injection",
+    "guardrails",
+    "openai",
+    "anthropic",
+    "claude",
+    "ai-agents",
+    "singapore",
+    "nric",
+    "uen"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"

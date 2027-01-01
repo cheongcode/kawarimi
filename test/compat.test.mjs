@@ -67,7 +67,7 @@ test('withResponse restores data (non-streaming and streaming), executes eagerly
     const oc = oai.openai();
     // Eager call and single execution even if both promise and withResponse() are used.
     const req = ask(oc);
-    await new Promise(r => setTimeout(r, 30));
+    for (let i = 0; i < 200 && !oai.seen.length; i++) await new Promise(r => setTimeout(r, 10));
     assert.equal(oai.seen.length, 1);
     const { data: d1, response: r1, request_id: id1 } = await req.withResponse();
     const d1Direct = await req;
