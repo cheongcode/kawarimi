@@ -7,6 +7,8 @@ Added
 - Far more Singapore names in lower case, condo addresses, masked ICs and small company names. On unseen messages, from 78% to 89%, with fewer harmless messages touched.
 - `find`: plug in your own finder, such as a pattern for staff IDs or an on-device model.
 - A fair comparison with four other open-source tools, including where kawarimi does worse, and how to combine them.
+- A [live demo](https://kawarimi.vercel.app/live) for your own text and files, with a speed test.
+- Tested with Gemini, Mistral, DeepSeek, Groq, OpenRouter and Ollama through the OpenAI client, using pretend replies.
 - The site can run the accuracy test live, and can prepare a masked report when something is missed.
 
 Changed

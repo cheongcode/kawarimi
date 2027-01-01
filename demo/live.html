@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live demo and speed test: kawarimi</title>
+<meta name="description" content="Paste any text and see what an AI would receive instead. Runs in your browser, sends nothing, and times itself on your own text.">
+<link rel="canonical" href="https://kawarimi.vercel.app/live">
+<meta name="theme-color" content="#0c0c0d">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kawarimi.vercel.app/live">
+<meta property="og:title" content="Try kawarimi on your own text">
+<meta property="og:description" content="See what an AI would receive instead, and how long it takes. Nothing leaves your browser.">
+<meta property="og:image" content="https://kawarimi.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/zen-kaku-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="live">
+<header>
+  <div class="bar wrap"><a class="mark" href="/">kawarimi</a><nav aria-label="Main"><a href="#text">Your text</a><a href="#reply-box">The reply</a><a href="#speed-box">Speed test</a><a href="/">Home</a><a href="https://github.com/cheongcode/kawarimi">GitHub</a></nav></div>
+</header>
+<main>
+<section id="text"><div class="wrap">
+  <div class="title"><h1>Test it on anything</h1><p>Type, paste or open a file. This is the real package, running in this page. Your text is never sent or saved: the page is not allowed to make network requests.</p></div>
+  <div class="chips" id="samples" role="group" aria-label="Examples"></div>
+  <div class="wire two desk">
+    <div><div class="top"><label for="msg">Your text</label><span><label class="act" for="file">Open a file</label><input type="file" id="file" accept=".txt,.csv,.md,.json,.log,text/*"><button class="act" id="clear">Clear</button></span></div><textarea id="msg" spellcheck="false" placeholder="Type or paste here"></textarea></div>
+    <div><div class="top"><h2>What the AI gets</h2><button class="act" id="copySafe">Copy</button></div><div id="safe" tabindex="0" role="region" aria-label="What the AI gets"></div></div>
+  </div>
+  <div class="numbers red strip">
+    <div><b id="nTime">0 ms</b><span id="nRate"></span></div>
+    <div><b id="nFound">0</b><span>different details hidden</span></div>
+    <div><b id="nChars">0</b><span id="nWords"></span></div>
+  </div>
+  <p class="note" id="fileNote" aria-live="polite"></p>
+  <div class="tune"><div><label for="always">Always hide these names</label><input id="always" type="text" placeholder="Allie, Bravo" autocomplete="off"><p>Same as <code>terms</code>. Separate with commas.</p><p id="short" aria-live="polite"></p></div><div><label for="never">Never hide these</label><input id="never" type="text" placeholder="Orchard Capital Pte Ltd" autocomplete="off"><p>Same as <code>ignore</code>.</p></div></div>
+  <div class="scroll" tabindex="0" role="region" aria-label="What was found"><table class="found"><thead><tr><th>Value</th><th>Sent as</th><th>Why</th></tr></thead><tbody id="found"></tbody></table></div>
+  <p class="note" id="none">Nothing was found here.</p>
+  <div class="miss"><button id="missed">Something was missed</button><p id="missHelp" aria-live="polite">Spotted a detail that got through? Select it in the message above, then press this.</p></div>
+  <div id="report" hidden><h3>This is all that will be in the report</h3><pre id="reportText"></pre><p class="note">Letters became x, digits 0 and symbols #, apart from a few words such as "name" and "call". Check it first: opening GitHub sends this text to GitHub. It becomes public when you press submit there.</p><div class="row"><a class="go" id="reportGo" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button id="reportNo" class="plain">Cancel</button></div></div>
+</div></section>
+
+<section class="ink" id="reply-box"><div class="wrap">
+  <div class="title"><h2>Now play the AI</h2><p>Write any reply using the tags. Real values come back in ordinary text, and stay hidden in links and images, where they would leak.</p></div>
+  <div class="chips" id="replies" role="group" aria-label="Example replies"></div>
+  <div class="wire two">
+    <div><label for="reply">The AI replies</label><textarea id="reply" rows="7" spellcheck="false"></textarea></div>
+    <div><h3>Your app shows</h3><pre id="restored"></pre></div>
+  </div>
+</div></section>
+
+<section id="speed-box"><div class="wrap">
+  <div class="title"><h2>How fast is it on your text?</h2><p>Your text is repeated to reach each size, then hidden and put back. Times are averages on your device, in one browser tab.</p></div>
+  <button id="speed">Run the speed test</button>
+  <div class="bars race" id="speedRows" hidden aria-live="polite"></div>
+</div></section>
+</main>
+<footer class="ink"><div class="wrap"><img src="/kanji-white.svg" alt="Kawarimi no jutsu in Japanese" width="612" height="102"><div class="get"><code>npm install kawarimi</code></div><p><a href="https://www.npmjs.com/package/kawarimi">npm</a> <a href="https://github.com/cheongcode/kawarimi">GitHub</a> <a href="https://registry.npmjs.org/kawarimi/-/kawarimi-0.6.0.tgz">Download 0.6.0</a> <a href="https://github.com/cheongcode/kawarimi/issues">Report a bug</a></p><p class="note">Made in Singapore by <a href="https://www.brandoncheong.com">Brandon Cheong</a>. Free under the MIT licence.</p></div></footer>
+<script src="/kawarimi.js"></script>
+<script src="/common.js"></script>
+<script src="/live.js"></script>
+</body>
+</html>
